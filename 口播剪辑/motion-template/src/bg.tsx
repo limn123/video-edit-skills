@@ -72,10 +72,10 @@ export const Backdrop: React.FC<{ t: number }> = ({ t }) => {
         </g>
         {/* 版心裁切角标 */}
         <g stroke={C.orange} strokeOpacity={0.55} strokeWidth={2} fill="none">
-          <path d="M60 572 v-14 M60 572 h14" />
+          <path d="M60 412 v-14 M60 412 h14" />
           <path d="M1020 572 v-14 M1020 572 h-14" />
-          <path d="M60 1300 v14 M60 1300 h14" />
-          <path d="M1020 1300 v14 M1020 1300 h-14" />
+          <path d="M60 1430 v14 M60 1430 h14" />
+          <path d="M1020 1430 v14 M1020 1430 h-14" />
         </g>
       </svg>
     </>
@@ -89,7 +89,7 @@ const RAIL: [string, string, number, number, string][] = [
   ["03", "2 号楼", 67.7, 96.3, C.red],
 ];
 export const BottomStage: React.FC<{ t: number }> = ({ t }) => {
-  const HZ = 1415; // 地平线（字幕带下面）
+  const HZ = 1535; // 地平线（字幕带下面；讲解段可用范围放大后字幕底边 1520）
   const VX = 540;
   const pan = bgPan(t);
   const flow = (t * 0.18) % 1;
@@ -146,7 +146,7 @@ export const BottomStage: React.FC<{ t: number }> = ({ t }) => {
         )}
       </svg>
       {/* 章节进度条 */}
-      <div style={{ position: "absolute", left: 60, top: 1430, width: 860, height: 64, display: "flex", gap: 10, opacity: railOn, transform: `translateY(${(1 - railOn) * 20}px)` }}>
+      <div style={{ position: "absolute", left: 130, top: 1540, width: 790, height: 60, display: "flex", gap: 10, opacity: railOn, transform: `translateY(${(1 - railOn) * 20}px)` }}>
         {RAIL.map(([n, name, s, e, c], i) => {
           const act = t >= s && t < e;
           const done = t >= e;

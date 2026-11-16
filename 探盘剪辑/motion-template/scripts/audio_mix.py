@@ -206,14 +206,15 @@ def main():
     r = subprocess.run(["ffmpeg", "-i", probe, "-af", "ebur128", "-f", "null", "-"], capture_output=True, text=True, encoding="utf-8", errors="ignore").stderr
     os.remove(probe)
     lufs = float([l for l in r.splitlines() if l.strip().startswith("I:")][-1].split()[1])
+    # 不再按峰值压整体增益（音效一响整条就变小，用户加配乐时会被盖住）：直接到 -16 LUFS，超过的峰用软限幅压住
     gain = 0.5 / (np.abs(mix).max() + 1e-9) * db(-16 - lufs)
-    gain *= min(1.0, 0.89 / (np.abs(mix * gain).max() + 1e-9))
+    lim = lambda y: np.where(np.abs(y) <= 0.62, y, np.sign(y) * (0.62 + 0.2 * np.tanh((np.abs(y) - 0.62) / 0.2)))   # 采样峰 ≤0.82，真峰约 -1 dBFS
     p = lambda s: os.path.join(a.out, f"{a.name}_{s}.wav")
-    write(p("混音"), mix * gain)
-    write(p("分轨_人声和现场声"), vtrack * gain)
-    write(p("分轨_音效"), sfx * gain)
+    write(p("混音"), lim(mix * gain))
+    write(p("分轨_人声和现场声"), lim(vtrack * gain))
+    write(p("分轨_音效"), lim(sfx * gain))
     if music is not None:
-        write(p("分轨_配乐"), music * gain)
+        write(p("分轨_配乐"), lim(music * gain))
     v16 = voice[:end] / (np.abs(voice).max() + 1e-9) * 0.9
     tmp = p("人声48k")
     write(tmp, v16, ch=1)

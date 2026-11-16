@@ -31,6 +31,7 @@ const Fonts: React.FC = () => (
   <style>{`
     @font-face { font-family: "${TITLE}"; src: url(${staticFile("fonts/" + TITLE_FILE)}); }
     @font-face { font-family: "${BODY}"; src: url(${staticFile("fonts/" + BODY_FILE)}); }
+    @font-face { font-family: "SHSM"; src: url(${staticFile("fonts/SmileySans-Oblique.ttf")}); }
   `}</style>
 );
 
@@ -50,6 +51,10 @@ const Base: React.FC = () => {
       });
     }
     if (o.kind === "zoomcut" && frame >= a && frame < b) s = o.scale;
+    if (o.kind === "dolly" && frame >= a && frame <= b + 36) {
+      s = frame <= b ? interpolate(frame, [a, b], [1, o.scale], { easing: Easing.inOut(Easing.sin) })
+        : interpolate(frame, [b, b + 36], [o.scale, 1], { easing: Easing.inOut(Easing.sin) });
+    }
   }
   return (
     <>
@@ -156,6 +161,35 @@ const Flash: React.FC<{ every: number; srcs: any[] }> = ({ every, srcs }) => {
   );
 };
 
+// 小图（网图、横拍照片）不铺满放大：左右铺满宽度，上下用它自己的模糊版垫底；前景慢推
+const PhotoBlur: React.FC<{ src: string; dur: number; zoom?: number[]; cy?: number }> = ({ src, dur, zoom = [1.0, 1.06], cy = 860 }) => {
+  const frame = useFrame30();
+  const z = interpolate(frame, [0, dur], zoom, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
+  return (
+    <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+      <Img src={clip(src)} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", filter: "blur(42px) brightness(.78)", transform: "scale(1.25)" }} />
+      <div style={{ position: "absolute", left: 0, top: cy, width: 1080, transform: `translateY(-50%) scale(${z})`, boxShadow: "0 18px 60px rgba(0,0,0,.45)" }}>
+        <Img src={clip(src)} style={{ width: 1080, display: "block" }} />
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// 插入视频慢推：zoom=[起, 止]，整段匀速变化（像镜头慢慢往前凑）
+const Creep: React.FC<{ zoom?: number[]; dur: number; children: React.ReactNode }> = ({ zoom, dur, children }) => {
+  const frame = useFrame30();
+  const z = zoom ? interpolate(frame, [0, dur], zoom, { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.inOut(Easing.sin) }) : 1;
+  return <AbsoluteFill style={{ transform: `scale(${z})` }}>{children}</AbsoluteFill>;
+};
+
+// 插入画面的轻叠化：fi/fo 是淡入/淡出的帧数（30 帧当量），相邻插入之间不加，免得闪回底层
+const Dissolve: React.FC<{ dur: number; fi?: number; fo?: number; children: React.ReactNode }> = ({ dur, fi = 0, fo = 0, children }) => {
+  const frame = useFrame30();
+  const a = fi ? interpolate(frame, [0, fi], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+  const b = fo ? interpolate(frame, [dur - fo, dur], [1, 0], { extrapolateLeft: "clamp", extrapolateRight: "clamp" }) : 1;
+  return <AbsoluteFill style={{ opacity: Math.min(a, b) }}>{children}</AbsoluteFill>;
+};
+
 const Inserts: React.FC = () => {
   const tl = useTL();
   return (
@@ -164,7 +198,7 @@ const Inserts: React.FC = () => {
       const from = f(it.t0), dur = f(it.t1) - f(it.t0);
       const d30 = f30(it.t1) - f30(it.t0);
       let body: React.ReactNode = null;
-      if (it.kind === "video") body = <Punch on={it.punch}><OffthreadVideo src={clip(it.src)} trimBefore={f(it.from)} playbackRate={it.rate || 1} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} /></Punch>;
+      if (it.kind === "video") body = <Punch on={it.punch}><Creep zoom={it.zoom} dur={d30}><OffthreadVideo src={clip(it.src)} trimBefore={f(it.from)} playbackRate={it.rate || 1} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} /></Creep></Punch>;
       if (it.kind === "img") body = (
         <Punch on={it.punch}>
           <KenBurns src={it.src} zoom={it.zoom} pos={it.pos} dur={d30} />
@@ -175,6 +209,8 @@ const Inserts: React.FC = () => {
       if (it.kind === "split") body = <Split splitAt={f30(it.split_at) - f30(it.t0)} dur={d30} notags={!!it.notags} a={it.a} b={it.b} />;
       if (it.kind === "flash") body = <Flash every={it.every} srcs={it.srcs} />;
       if (it.kind === "table") body = <TableCard dur={d30} o={it} />;
+      if (it.kind === "photo") body = <PhotoBlur src={it.src} dur={d30} zoom={it.zoom} cy={it.cy} />;
+      if (it.fi || it.fo) body = <Dissolve dur={d30} fi={it.fi} fo={it.fo}>{body}</Dissolve>;
       return <Sequence key={i} from={from} durationInFrames={dur}>{body}</Sequence>;
     })}
   </>
@@ -542,6 +578,139 @@ const DmCard: React.FC<{ text: string }> = ({ text }) => {
   );
 };
 
+/* ---------- 素版文字（这条用）：不加底框、不弹跳，白字 + 柔阴影 ---------- */
+// 动效：入场"从模糊到清楚 + 轻轻上浮"（标题逐字、数字从左往右擦出），出场"往上飘 + 淡出 + 轻模糊"
+const SOFT = "0 0 2px rgba(0,0,0,.75), 0 2px 5px rgba(0,0,0,.6), 0 6px 24px rgba(0,0,0,.5)";
+const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
+const EO = Easing.bezier(0.22, 1, 0.36, 1);
+// k：入场进度 0→1；o：出场进度 0→1（最后 outLen 帧）
+const io = (frame: number, dur: number, delay = 0, inLen = 12, outLen = 8) => ({
+  k: interpolate(frame - delay, [0, inLen], [0, 1], { ...CL, easing: EO }),
+  o: interpolate(frame, [dur - outLen, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) }),
+});
+const ioStyle = ({ k, o }: { k: number; o: number }, rise = 18): React.CSSProperties => ({
+  opacity: k * (1 - o), transform: `translateY(${(1 - k) * rise - o * 14}px)`, filter: `blur(${(1 - k) * 8 + o * 6}px)`,
+});
+// 从左往右擦出（clip-path 四周留 40px 给阴影）
+const wipe = (k: number): React.CSSProperties => ({ clipPath: `inset(-40px calc(${(1 - k) * 100}% - ${k * 40}px) -40px -40px)` });
+
+// 逐字出现：每个字错开 step 帧；出场一起往上飘
+const Chars: React.FC<{ text: string; dur: number; delay?: number; step?: number; hl?: [number, number]; hlColor?: string }> = ({ text, dur, delay = 0, step = 2, hl, hlColor }) => {
+  const frame = useFrame30();
+  return (
+    <>
+      {Array.from(text).map((ch, i) => (
+        <span key={i} style={{ display: "inline-block", whiteSpace: "pre", color: hl && i >= hl[0] && i < hl[1] ? hlColor : undefined, ...ioStyle(io(frame, dur, delay + i * step, 12, 8), 22) }}>{ch}</span>
+      ))}
+    </>
+  );
+};
+
+// 标题：小字一行 + 大字逐字（hl 标色）。第 0 帧就要看得到字，所以 delay 给负数、从半透明起步
+const Head: React.FC<{ small: string; big: string; hl?: string; dur: number; y?: number; instant?: boolean }> = ({ small, big, hl, dur, y = 150, instant }) => {
+  const frame = useFrame30();
+  const k = hl ? big.indexOf(hl) : -1;
+  const d0 = instant ? -40 : 0;   // 片头第 0 帧的标题直接完整出现，只保留出场
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: y, textAlign: "center", color: "#fff", textShadow: SOFT }}>
+      <div style={{ fontFamily: "SHSM", fontSize: 46, letterSpacing: 6, ...ioStyle(io(frame, dur, d0 - 4, 10, 8)) }}>{small}</div>
+      <div style={{ fontFamily: TITLE, fontSize: 132, lineHeight: 1.15, marginTop: 6, whiteSpace: "nowrap" }}>
+        <Chars text={big} dur={dur} delay={d0 - 3} step={1.6} hl={k < 0 ? undefined : [k, k + hl!.length]} hlColor={COL.hl} />
+      </div>
+    </div>
+  );
+};
+
+// 左上地点：竖线先长出来，字从左擦出
+const Place: React.FC<{ top: string; name: string; dur: number }> = ({ top, name, dur }) => {
+  const frame = useFrame30();
+  const bar = interpolate(frame, [0, 10], [0, 1], { ...CL, easing: EO });
+  const t = io(frame, dur, 4, 12, 8);
+  return (
+    <div style={{ position: "absolute", left: 60, top: 150, display: "flex", gap: 18, color: "#fff", textShadow: SOFT, opacity: 1 - t.o, transform: `translateY(${-t.o * 14}px)` }}>
+      <div style={{ width: 6, background: "#fff", borderRadius: 3, boxShadow: SOFT, transform: `scaleY(${bar})`, transformOrigin: "50% 0" }} />
+      <div style={{ ...wipe(t.k), filter: `blur(${(1 - t.k) * 6}px)` }}>
+        <div style={{ fontFamily: "SHSM", fontSize: 36, letterSpacing: 4 }}>{top}</div>
+        <div style={{ fontFamily: TITLE, fontSize: 64, lineHeight: 1.1 }}>{name}</div>
+      </div>
+    </div>
+  );
+};
+
+// 段落标记：小字擦出 → 主题词逐字 → 色条长出；出场一起上飘
+const Sec: React.FC<{ tag: string; n: string; text: string; color: string; dur: number }> = ({ tag, n, text, color, dur }) => {
+  const frame = useFrame30();
+  const t = io(frame, dur, 0, 10, 8);
+  const w = interpolate(frame, [10, 22], [0, 120], { ...CL, easing: EO });
+  return (
+    <div style={{ position: "absolute", left: 60, top: 150, color: "#fff", textShadow: SOFT }}>
+      <div style={{ fontFamily: "SHSM", fontSize: 38, letterSpacing: 3, ...wipe(t.k), opacity: 1 - t.o, transform: `translateY(${-t.o * 14}px)` }}><span style={{ color }}>{tag}</span>　{n}</div>
+      <div style={{ fontFamily: TITLE, fontSize: 82, lineHeight: 1.15, whiteSpace: "nowrap" }}><Chars text={text} dur={dur} delay={4} step={2} /></div>
+      <div style={{ width: w, height: 8, background: color, borderRadius: 4, marginTop: 8, boxShadow: "0 3px 12px rgba(0,0,0,.35)", opacity: 1 - t.o }} />
+    </div>
+  );
+};
+
+// 数字批注：数字从左擦出（带一点模糊），说明晚 6 帧浮上来；居中的数字改成轻微缩放淡入
+const Num: React.FC<{ v: string; cap?: string; x: number; y: number; color?: string; dur: number; align?: string; size?: number }> = ({ v, cap, x, y, color, dur, align = "left", size = 120 }) => {
+  const frame = useFrame30();
+  const t = io(frame, dur, 0, 12, 8);
+  const c = io(frame, dur, 6, 10, 8);
+  const center = align === "center";
+  const vs: React.CSSProperties = center
+    ? { opacity: t.k * (1 - t.o), transform: `scale(${1.06 - 0.06 * t.k}) translateY(${-t.o * 14}px)`, filter: `blur(${(1 - t.k) * 8 + t.o * 6}px)` }
+    : { ...wipe(t.k), opacity: 1 - t.o, transform: `translateY(${-t.o * 14}px)`, filter: `blur(${(1 - t.k) * 5 + t.o * 6}px)` };
+  return (
+    <div style={{ position: "absolute", left: center ? 0 : x, right: center ? 0 : undefined, top: y, textAlign: align as any, color: "#fff", textShadow: SOFT, whiteSpace: "nowrap" }}>
+      <div style={{ fontFamily: TITLE, fontSize: size, lineHeight: 1, color: col(color || "#fff"), display: "inline-block", ...vs }}>{v}</div>
+      {cap && <div style={{ fontFamily: "SHSM", fontSize: 40, marginTop: 10, letterSpacing: 2, ...ioStyle(c, 12) }}>{cap}</div>}
+    </div>
+  );
+};
+
+// 逐条出现的清单：每条前面的色线先长出来，字跟着从左擦出；出场整块上飘
+const Lines: React.FC<{ title?: string; items: [number, string][]; t0: number; dur: number; color?: string; y?: number }> = ({ title, items, t0, dur, color, y = 330 }) => {
+  const frame = useFrame30();
+  const c = col(color || "hl");
+  const all = io(frame, dur, 0, 10, 8);
+  return (
+    <div style={{ position: "absolute", left: 60, top: y, color: "#fff", textShadow: SOFT, opacity: 1 - all.o, transform: `translateY(${-all.o * 14}px)`, filter: `blur(${all.o * 6}px)` }}>
+      {title && <div style={{ fontFamily: "SHSM", fontSize: 40, letterSpacing: 3, color: c, marginBottom: 14, opacity: all.k, filter: `blur(${(1 - all.k) * 6}px)`, transform: `translateY(${(1 - all.k) * 12}px)` }}>{title}</div>}
+      {items.map(([t, s], i) => {
+        const d = f30(t) - f30(t0);
+        const dash = interpolate(frame - d, [0, 7], [0, 1], { ...CL, easing: EO });
+        const k = interpolate(frame - d, [3, 15], [0, 1], { ...CL, easing: EO });
+        return (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 18, fontFamily: TITLE, fontSize: 62, lineHeight: 1.45, whiteSpace: "nowrap" }}>
+            <div style={{ width: 26 * dash, height: 6, background: c, borderRadius: 3, opacity: dash }} />
+            <div style={{ ...wipe(k), filter: `blur(${(1 - k) * 5}px)`, transform: `translateX(${(1 - k) * -8}px)` }}>{s}</div>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// 小字说明
+const Small: React.FC<{ text: string; y: number; dur: number }> = ({ text, y, dur }) => {
+  const frame = useFrame30();
+  const t = io(frame, dur, 0, 12, 8);
+  return <div style={{ position: "absolute", left: 60, top: y, fontFamily: "SHSM", fontSize: 32, color: "#fff", textShadow: SOFT, ...ioStyle(t, 10), opacity: 0.92 * t.k * (1 - t.o) }}>{text}</div>;
+};
+
+// 房间标签：右上一行字，前面一小段横线先划出来，字从左擦出
+const Spot: React.FC<{ text: string; dur: number }> = ({ text, dur }) => {
+  const frame = useFrame30();
+  const line = interpolate(frame, [0, 9], [0, 1], { ...CL, easing: EO });
+  const t = io(frame, dur, 4, 12, 8);
+  return (
+    <div style={{ position: "absolute", right: 120, top: 165, display: "flex", alignItems: "center", gap: 14, color: "#fff", textShadow: SOFT, opacity: 1 - t.o, transform: `translateY(${-t.o * 14}px)` }}>
+      <div style={{ width: 40 * line, height: 4, background: "#fff", borderRadius: 2, boxShadow: SOFT }} />
+      <div style={{ fontFamily: TITLE, fontSize: 56, ...wipe(t.k), filter: `blur(${(1 - t.k) * 6}px)` }}>{text}</div>
+    </div>
+  );
+};
+
 const Overlays: React.FC = () => {
   const tl = useTL();
   return (
@@ -570,6 +739,13 @@ const Overlays: React.FC = () => {
       if (o.kind === "note2") body = <Chip text={o.text} y={210} dur={d30} />;
       if (o.kind === "comment") body = <CommentCard code={o.text} dur={d30} />;
       if (o.kind === "dm") body = <DmCard text={o.text} />;
+      if (o.kind === "head") body = <Head small={o.small} big={o.big} hl={o.hl} dur={d30} y={o.y} instant={o.t0 === 0} />;
+      if (o.kind === "place") body = <Place top={o.top} name={o.name} dur={d30} />;
+      if (o.kind === "sec") body = <Sec tag={o.tag} n={o.n} text={o.text} color={col(o.color)} dur={d30} />;
+      if (o.kind === "num") body = <Num v={o.v} cap={o.cap} x={o.x} y={o.y} color={o.color} dur={d30} align={o.align} size={o.size} />;
+      if (o.kind === "lines") body = <Lines title={o.title} items={o.items} t0={o.t0} dur={d30} color={o.color} y={o.y} />;
+      if (o.kind === "small") body = <Small text={o.text} y={o.y} dur={d30} />;
+      if (o.kind === "spot") body = <Spot text={o.text} dur={d30} />;
       if (!body) return null;
       return <Sequence key={i} from={from} durationInFrames={dur}>{body}</Sequence>;
     })}
@@ -579,8 +755,10 @@ const Overlays: React.FC = () => {
 
 /* ---------- 字幕：单行、关键词标黄，底边 SUB_Y（默认 1470，时间线 sub_y 可改） ---------- */
 const SubLine: React.FC<{ text: string; hl: string[] }> = ({ text, hl }) => {
+  const plain = !!useTL().plain_subs;   // 素版字幕：白字柔阴影，不描粗边、不弹
   const frame = useFrame30();
-  const s = interpolate(frame, [0, 4], [0.9, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.back(2)) });
+  const s = plain ? 1 : interpolate(frame, [0, 4], [0.9, 1], { extrapolateRight: "clamp", easing: Easing.out(Easing.back(2)) });
+  const sk = plain ? interpolate(frame, [0, 5], [0, 1], { extrapolateLeft: "clamp", extrapolateRight: "clamp", easing: Easing.out(Easing.cubic) }) : 1;
   const parts: { s: string; h: boolean }[] = [];
   let rest = text;
   while (rest.length) {
@@ -594,8 +772,9 @@ const SubLine: React.FC<{ text: string; hl: string[] }> = ({ text, hl }) => {
   return (
     <div style={{ position: "absolute", left: 0, right: 0, top: SUB_Y - 104, height: 104, display: "flex", justifyContent: "center", alignItems: "flex-end" }}>
       <div style={{
-        transform: `scale(${s})`, fontFamily: BODY, fontSize: 76, lineHeight: 1.2, color: "#fff", whiteSpace: "nowrap",
-        WebkitTextStroke: `11px ${COL.ink}`, paintOrder: "stroke fill", textShadow: "0 4px 12px rgba(0,0,0,.35)",
+        transform: `scale(${s}) translateY(${(1 - sk) * 8}px)`, opacity: 0.35 + 0.65 * sk, fontFamily: BODY, fontSize: plain ? 80 : 76, lineHeight: 1.2, color: "#fff", whiteSpace: "nowrap",
+        ...(plain ? { textShadow: "0 0 3px rgba(0,0,0,.7), 0 2px 6px rgba(0,0,0,.6), 0 6px 22px rgba(0,0,0,.45)" }
+          : { WebkitTextStroke: `11px ${COL.ink}`, paintOrder: "stroke fill", textShadow: "0 4px 12px rgba(0,0,0,.35)" }),
       }}>
         {parts.map((p, i) => <span key={i} style={{ color: p.h ? COL.hl : "#fff" }}>{p.s}</span>)}
       </div>
@@ -616,6 +795,32 @@ const Subs: React.FC = () => {
   );
 };
 
+/* ---------- 外景打码：窗外/露台外能认出位置的地方，按关键帧移动的模糊块 ---------- */
+// tl.masks: [{t0, t1, keys: [[成片秒, [[x0,y0,x1,y1], ...]], ...]}]，同一段里每个关键帧的块数一样，中间线性插值
+const Masks: React.FC = () => {
+  const tl = useTL();
+  const frame = useCurrentFrame();
+  const t = frame / FPS;
+  return (
+    <>
+      {(tl.masks || []).map((m: any, i: number) => {
+        if (t < m.t0 || t >= m.t1) return null;
+        const ks = m.keys;
+        let a = ks[0], b = ks[ks.length - 1];
+        for (let j = 0; j < ks.length - 1; j++) if (t >= ks[j][0] && t <= ks[j + 1][0]) { a = ks[j]; b = ks[j + 1]; break; }
+        const u = b[0] > a[0] ? Math.min(1, Math.max(0, (t - a[0]) / (b[0] - a[0]))) : 0;
+        const fade = Math.min(1, (t - m.t0) / 0.15, (m.t1 - t) / 0.15);
+        return a[1].map((r: number[], k: number) => {
+          const q = r.map((v, n) => v + (b[1][k][n] - v) * u);
+          if (q[2] - q[0] < 4 || q[3] - q[1] < 4) return null;
+          return <div key={`${i}-${k}`} style={{ position: "absolute", left: q[0], top: q[1], width: q[2] - q[0], height: q[3] - q[1],
+            backdropFilter: "blur(30px)", WebkitBackdropFilter: "blur(30px)", borderRadius: 36, opacity: fade }} />;
+        });
+      })}
+    </>
+  );
+};
+
 export const Vlog: React.FC<{ tl: TL }> = ({ tl }) => {
   const t = tl as any;
   FPS = t.fps || 30;
@@ -630,6 +835,7 @@ export const Vlog: React.FC<{ tl: TL }> = ({ tl }) => {
     <Fonts />
     <Base />
     <Inserts />
+    <Masks />
     <Overlays />
     <Subs />
   </AbsoluteFill>
