@@ -1,0 +1,4 @@
+interface:
+  display_name: "阿木木封面"
+  short_description: "先选抖音或小红书，再用选择题生成阿木木风格爆款封面提示词"
+  default_prompt: "Use $阿木木封面 to create a Douyin or Xiaohongshu cover prompt in the Amumu high-click visual style."

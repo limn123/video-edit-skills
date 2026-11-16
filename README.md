@@ -22,7 +22,7 @@
 - **按抖音安全区排版。** 避开右侧按钮、底部文案区和顶栏，并有叠图检查。
 - **先出 1080，确认后再出 4K。** 4K 渲染很慢，先看 1080 把要改的改完。
 - **改完自检再交付。** 抽帧逐张看、量响度、查字幕，然后说明删了什么、加了哪些口播里没有的字、哪些没法替你检查（比如声音好不好听）。
-- **最后给发布用的东西。** 标题备选、作品描述和话题、封面设计说明和参考图。
+- **最后给发布用的东西。** 标题备选、作品描述和话题（话题先在抖音实查播放量和参与人数、用满 10 个）、封面提示词（交给下面的「阿木木封面」）。
 
 ## 口播剪辑做了什么
 
@@ -41,6 +41,15 @@
 4. **轻包装**：字幕、楼盘名牌、关键数字、房间标签、章节号直接贴在实拍上。转场用拍摄里现成的动作或硬切。
 5. **真实感**：只用这一条的素材，不凭空画楼；样板间标注"装修效果"；没确认能公开的价格和房号不上画面。
 6. **时间线驱动**：画面、字幕、音效共用一份时间线，30 帧和 60 帧都能出，动画速度一致。
+
+## 附带：阿木木封面
+
+一个封面提示词 Skill，两个剪辑 Skill 走到发布这一步会自动调用它，也可以单独用（`/阿木木封面` 或说"做封面""封面提示词"）。
+
+- **先问平台**：抖音（9:16，所有字放在中间 3:4 区域，副标题放胸口，避开底部作者名和按钮）还是小红书（3:4）。
+- **再用选择题一个一个定**：8 种版式（爆款大字压顶、巨字拆分、小白问答、教程清单、测评榜单、种草推荐、贴纸拼贴、黑底工作流）、人物参考图、表情动作、素材图、背景、字体、颜色、标题。
+- **输出一整段能直接贴进 ChatGPT 的提示词**：真人出镜、超大浅黄 / 白色标题加粗黑描边，文字逐字照写、脸保持参考图原样。
+- 不想去 ChatGPT 时，`口播剪辑/scripts/cover_example.py` 能用原片截图直接排一张深色底大字报封面。
 
 ## 环境要求
 
@@ -62,7 +71,7 @@ git clone https://github.com/limn123/video-edit-skills
 ```
 
 ```bash
-cp -r video-edit-skills/口播剪辑 video-edit-skills/探盘剪辑 ~/.claude/skills/
+cp -r video-edit-skills/口播剪辑 video-edit-skills/探盘剪辑 video-edit-skills/阿木木封面 ~/.claude/skills/
 ```
 
 Codex 用户把目标换成 `~/.codex/skills/`。然后装依赖、下载字体和音效：
@@ -104,6 +113,8 @@ python ~/.claude/skills/探盘剪辑/scripts/fetch_sfx.py ~/.claude/skills/探�
   references/          粗剪规则、动画与版式、音效规范、字幕规范、发布文案与封面、验收清单
   motion-template/     Remotion 动效工程（一条示例，能直接编译；只供参考积木怎么拼）
   assets/fonts/        字体（OFL 1.1）；assets/sfx_real/ 是真实音效清单
+阿木木封面/
+  SKILL.md             封面提示词：先问平台，再按选择题套 8 种版式模板
 探盘剪辑/
   SKILL.md             给 AI 的完整流程和规矩（核心）
   scripts/             素材代理、转写、能量表、结巴复查、安全区检查、清理
@@ -125,6 +136,7 @@ python ~/.claude/skills/探盘剪辑/scripts/fetch_sfx.py ~/.claude/skills/探�
 
 - 本项目以 MIT 许可发布，见 [LICENSE](LICENSE)。
 - 口播剪辑的部分脚本和规范改编自 LeaderAI「Lead-自媒体口播剪辑」（leaderai-media-toolkit 1.7.0，MIT），原许可见 [口播剪辑/LICENSE.leaderai](口播剪辑/LICENSE.leaderai)。
+- 阿木木封面改编自 [panggungunvibe/atutun-xhs-cover](https://github.com/panggungunvibe/atutun-xhs-cover)（阿囤囤小红书封面），在它的版式模板上加了平台选择、抖音规格和剪辑 Skill 配合。原仓库没有附许可证，版权归原作者。
 - 字体：IBM Plex Sans SC、得意黑 Smiley Sans、Noto Sans SC、Inter Tight、站酷快乐体、马善政毛笔、志莽行书、龙藏体，均为 SIL OFL 1.1，见 [口播剪辑/assets/fonts/](口播剪辑/assets/fonts/README.md)。
 - 音效来自 [Mixkit](https://mixkit.co/)。按 Mixkit 的免费音效许可，音效可以免费用在自己的视频里，但不能把音效文件本身再分发，所以仓库里只有清单（`sfx_map.json`），由 `fetch_sfx.py` 在你的电脑上下载。
 - 动效基于 [Remotion](https://www.remotion.dev/)，转写基于 [OpenAI Whisper](https://github.com/openai/whisper)。Remotion 对公司商用有单独的许可要求，请按其官网条款使用。
