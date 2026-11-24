@@ -86,9 +86,12 @@ class Timeline:
         """叠加包装：标签、章节号、大字、推近……"""
         self.ov.append({"kind": kind, "t0": round(t0, 3), "t1": round(t1, 3), **kw})
 
-    def cue(self, t, name):
-        """音效：name 在 public/sfx_real/sfx_map.json 里。"""
-        self.sfx.append({"t": round(max(0, t), 3), "name": name})
+    def cue(self, t, name, g=0):
+        """音效：name 在 public/sfx_real/sfx_map.json 里；g = 这一下在默认音量上再加减几 dB。"""
+        c = {"t": round(max(0, t), 3), "name": name}
+        if g:
+            c["g"] = g
+        self.sfx.append(c)
 
     def ambient(self, source, ss, to, t, gain=-6):
         """现场声（空镜原声、车流、鸟叫），gain 是相对人声峰值的 dB。"""

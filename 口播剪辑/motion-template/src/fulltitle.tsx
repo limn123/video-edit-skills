@@ -21,6 +21,24 @@ export type FullTitleSpec = {
   chips?: [string, string][]; // 标题下方的小标签 [文字, 颜色]
   chipsAt?: number;
   chipTimes?: number[]; // 每个小标签单独出现的时间（跟口播逐个点名）
+  chipSize?: number; // 累积小标签用 38–40（默认 44）
+  strike?: { text: string; at: number; cut: number }; // 胶带条右边一行“不是 XX”，cut 时被红线划掉（一大一小反转字）
+};
+
+/** 一大一小反转字里的“小”：米白小卡上的灰字“不是 XX”，cut 时一道红线从左往右划过去 */
+const Struck: React.FC<{ t: number; text: string; at: number; cut: number }> = ({ t, text, at, cut }) => {
+  const k = E.outCubic(clamp(invLerp(at, at + 0.3, t)));
+  const c = E.outCubic(clamp(invLerp(cut, cut + 0.28, t)));
+  return (
+    <div style={{ position: "relative", marginLeft: 22, opacity: k, transform: `translateY(${(1 - k) * 10}px)` }}>
+      <span style={{ fontFamily: SANS, fontWeight: 600, fontSize: 42, color: C.sub, letterSpacing: 2, whiteSpace: "nowrap", opacity: 1 - 0.3 * c,
+        background: C.card, padding: "4px 16px 6px", borderRadius: 8, boxShadow: "0 4px 0 rgba(205,191,168,0.9), 0 10px 20px rgba(40,30,15,0.22)" }}>
+        {"不是" + text}
+      </span>
+      <div style={{ position: "absolute", left: -6, right: -6, top: "54%", height: 7, borderRadius: 4, background: C.red,
+        transform: `scaleX(${c}) rotate(-2deg)`, transformOrigin: "0% 50%", boxShadow: "0 2px 4px rgba(40,30,15,0.25)" }} />
+    </div>
+  );
 };
 
 const X = 60;
@@ -121,7 +139,12 @@ export const FullTitle: React.FC<{ t: number; s: FullTitleSpec }> = ({ t, s }) =
   };
   return (
     <div style={{ position: "absolute", left: X, top: Y, width: W - X * 2, opacity: 1 - o, transform: `translateY(${-50 * o}px)` }}>
-      {s.kicker && <Kicker t={t} at={s.at} text={s.kicker} color={color === C.orange ? C.deep : color} />}
+      {s.kicker && (
+        <div style={{ display: "flex", alignItems: "center" }}>
+          <Kicker t={t} at={s.at} text={s.kicker} color={color === C.orange ? C.deep : color} />
+          {s.strike && <div style={{ marginBottom: 14 }}><Struck t={t} {...s.strike} /></div>}
+        </div>
+      )}
       {lines.map((l, i) => (
         <Strip key={i} t={t} at={lineAt(i)} text={l} hl={hls.find((h) => l.includes(h))} size={size} color={color} tilt={i % 2 === 0 ? -1.2 : 0.8} />
       ))}
@@ -136,10 +159,10 @@ export const FullTitle: React.FC<{ t: number; s: FullTitleSpec }> = ({ t, s }) =
                 style={{
                   fontFamily: SANS,
                   fontWeight: 600,
-                  fontSize: 44,
+                  fontSize: s.chipSize ?? 44,
                   color: "#fff",
                   background: col,
-                  padding: "8px 24px 10px",
+                  padding: s.chipSize ? "5px 16px 7px" : "8px 24px 10px",
                   borderRadius: 999,
                   opacity: clamp(k * 2),
                   transform: `translateY(${(1 - k) * 30}px) scale(${lerp(0.5, 1, k)})`,
@@ -177,7 +200,7 @@ export const FullFrame: React.FC<{ t: number; full: number }> = ({ t, full }) =>
 };
 
 
-/** 首帧封面：第 0 帧即完整显示（可直接当封面）；说到“优点”第一行弹一下，说到“缺点”第二行红块擦满并震一下，7.2s 向上收走，人物缩进圆环 */
+/** 开场标题（组件名 Cover）：第 0 帧即完整显示；说到“优点”第一行弹一下，说到“缺点”第二行红块擦满并震一下，7.2s 向上收走，人物缩进圆环 */
 export const Cover: React.FC<{ t: number }> = ({ t }) => {
   if (t < 0 || t > 7.75) return null;
   const o = E.inCubic(clamp(invLerp(7.25, 7.6, t)));

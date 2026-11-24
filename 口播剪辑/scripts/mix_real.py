@@ -6,7 +6,7 @@ python mix_real.py --voice voice.wav --cues cues.json --out mix.wav [--sfx-dir <
 cues.json：[[成片秒, "音效名"], …]，音效名见 sfx_real/sfx_map.json（每个都写了用途、对齐方式、相对人声的音量）。
   on   = 去掉开头空白，从动作那一帧开始响
   peak = 最响那一下落在动作帧（嗖、重击）
-脚本会检查：任意 10 秒 ≤7 下、同一个声音 ≤3 次、0.25 秒内不重叠。
+脚本会检查：任意 10 秒 ≤6 下（11.24 从 7 降到 6）、同一个声音 ≤3 次、0.25 秒内不重叠。
 """
 import argparse
 import json
@@ -69,8 +69,8 @@ def main():
             bad.append(f"{nm} 用了 {names.count(nm)} 次（应 ≤3）")
     ts = [t for t, _ in cues]
     dens = max((sum(1 for y in ts if s / 2 <= y < s / 2 + 10) for s in range(int(total * 2) + 1)), default=0)
-    if dens > 7:
-        bad.append(f"任意 10 秒最多 {dens} 下（应 ≤7）")
+    if dens > 6:
+        bad.append(f"任意 10 秒最多 {dens} 下（应 ≤6）")
     bad += [f"{t1:.2f}s 和 {t2:.2f}s 挨得太近" for t1, t2 in zip(ts, ts[1:]) if t2 - t1 < 0.25]
 
     vpk = np.percentile(np.abs(voice[np.abs(voice) > 1e-4]), 99.5)

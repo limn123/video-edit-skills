@@ -89,7 +89,7 @@ const RAIL: [string, string, number, number, string][] = [
   ["03", "2 号楼", 67.7, 96.3, C.red],
 ];
 export const BottomStage: React.FC<{ t: number }> = ({ t }) => {
-  const HZ = 1535; // 地平线（字幕带下面；讲解段可用范围放大后字幕底边 1520）
+  const HZ = 1535; // 地平线（字幕带下面；11.10 起讲解段可用范围放大，字幕底边 1520）
   const VX = 540;
   const pan = bgPan(t);
   const flow = (t * 0.18) % 1;

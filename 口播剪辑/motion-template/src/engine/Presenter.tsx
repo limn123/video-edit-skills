@@ -2,7 +2,7 @@ import React from "react";
 import { AbsoluteFill, OffthreadVideo, staticFile } from "remotion";
 import { E, clamp, invLerp, lerp } from "./ease";
 import { C, H, PIP, W } from "./theme";
-import { fullDY } from "../project";
+import { altZoom, driftZoom, fullDY } from "../project";
 import { punch } from "../hook";
 
 export type Mode = { t: number; mode: "full" | "pip"; dur?: number };
@@ -27,7 +27,7 @@ const fullPush = (t: number, modes: Mode[]) => {
     const a = modes[i];
     const b = modes[i + 1];
     const end = b ? b.t : a.t + 30;
-    if (a.mode === "full" && t >= a.t && t < end + 0.7) return 1 + 0.06 * E.inOutCubic(invLerp(a.t, end + 0.7, t));
+    if (a.mode === "full" && t >= a.t && t < end + 0.7) return 1 + 0.02 * E.inOutCubic(invLerp(a.t, end + 0.7, t));
   }
   return 1;
 };
@@ -39,7 +39,7 @@ export const Presenter: React.FC<{
   face: { x: number; y: number; r: number; g?: number };
 }> = ({ t, modes, src, face }) => {
   const e = pipProgress(t, modes);
-  const sFull = fullPush(t, modes) * punch(t);
+  const sFull = fullPush(t, modes) * punch(t) * altZoom(t) * driftZoom(t);
   const sPip = PIP.r / face.r;
   const s = Math.exp(lerp(Math.log(sFull), Math.log(sPip), e));
   const ax = lerp(face.x, PIP.x, e);

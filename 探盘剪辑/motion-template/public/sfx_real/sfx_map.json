@@ -3,7 +3,7 @@
   "file": "mk_772.mp3",
   "max": 1.2,
   "align": "peak",
-  "gain": -5,
+  "gain": -10.5,
   "use": "开场/钩子重击",
   "source": "https://assets.mixkit.co/active_storage/sfx/772/772-preview.mp3"
  },
@@ -11,7 +11,7 @@
   "file": "mk_2357.mp3",
   "max": 0.4,
   "align": "on",
-  "gain": -9,
+  "gain": -12.5,
   "use": "名牌弹出 A",
   "source": "https://assets.mixkit.co/active_storage/sfx/2357/2357-preview.mp3"
  },
@@ -19,7 +19,7 @@
   "file": "mk_2356.mp3",
   "max": 0.4,
   "align": "on",
-  "gain": -9,
+  "gain": -12.5,
   "use": "名牌弹出 B",
   "source": "https://assets.mixkit.co/active_storage/sfx/2356/2356-preview.mp3"
  },
@@ -27,7 +27,7 @@
   "file": "mk_2894.mp3",
   "max": 1.0,
   "align": "on",
-  "gain": -8,
+  "gain": -11.5,
   "use": "停牌/提醒 boing",
   "source": "https://assets.mixkit.co/active_storage/sfx/2894/2894-preview.mp3"
  },
@@ -35,7 +35,7 @@
   "file": "mk_395.mp3",
   "max": 1.3,
   "align": "on",
-  "gain": -11,
+  "gain": -14.5,
   "use": "下降/更低",
   "source": "https://assets.mixkit.co/active_storage/sfx/395/395-preview.mp3"
  },
@@ -43,7 +43,7 @@
   "file": "mk_2043.mp3",
   "max": 0.9,
   "align": "on",
-  "gain": -10,
+  "gain": -13.5,
   "use": "上升/更高",
   "source": "https://assets.mixkit.co/active_storage/sfx/2043/2043-preview.mp3"
  },
@@ -51,7 +51,7 @@
   "file": "mk_2358.mp3",
   "max": 0.5,
   "align": "on",
-  "gain": -9,
+  "gain": -2.5,
   "use": "标签 pop",
   "source": "https://assets.mixkit.co/active_storage/sfx/2358/2358-preview.mp3"
  },
@@ -59,7 +59,7 @@
   "file": "mk_2364.mp3",
   "max": 0.6,
   "align": "on",
-  "gain": -10,
+  "gain": -2.5,
   "use": "硬 pop",
   "source": "https://assets.mixkit.co/active_storage/sfx/2364/2364-preview.mp3"
  },
@@ -67,7 +67,7 @@
   "file": "mk_2925.mp3",
   "max": 0.6,
   "align": "on",
-  "gain": -10,
+  "gain": -13.5,
   "use": "飘字 泡泡",
   "source": "https://assets.mixkit.co/active_storage/sfx/2925/2925-preview.mp3"
  },
@@ -75,7 +75,7 @@
   "file": "mk_1124.mp3",
   "max": 0.3,
   "align": "on",
-  "gain": -9,
+  "gain": 9.5,
   "use": "飘字 小咔哒",
   "source": "https://assets.mixkit.co/active_storage/sfx/1124/1124-preview.mp3"
  },
@@ -83,7 +83,7 @@
   "file": "mk_2354.mp3",
   "max": 0.6,
   "align": "on",
-  "gain": -10,
+  "gain": -13.5,
   "use": "飘字 消息 pop",
   "source": "https://assets.mixkit.co/active_storage/sfx/2354/2354-preview.mp3"
  },
@@ -91,7 +91,7 @@
   "file": "mk_746.mp3",
   "max": 1.6,
   "align": "on",
-  "gain": -11,
+  "gain": -14.5,
   "use": "晕/纠结",
   "source": "https://assets.mixkit.co/active_storage/sfx/746/746-preview.mp3"
  },
@@ -99,7 +99,7 @@
   "file": "mk_1490.mp3",
   "max": 1.2,
   "align": "peak",
-  "gain": -9,
+  "gain": -12.5,
   "use": "换场 嗖 1",
   "source": "https://assets.mixkit.co/active_storage/sfx/1490/1490-preview.mp3"
  },
@@ -107,7 +107,7 @@
   "file": "mk_1492.mp3",
   "max": 1.0,
   "align": "peak",
-  "gain": -9,
+  "gain": -5.5,
   "use": "换场 嗖 2",
   "source": "https://assets.mixkit.co/active_storage/sfx/1492/1492-preview.mp3"
  },
@@ -115,7 +115,7 @@
   "file": "mk_166.mp3",
   "max": 0.8,
   "align": "peak",
-  "gain": -9,
+  "gain": -7.5,
   "use": "换场 短扫",
   "source": "https://assets.mixkit.co/active_storage/sfx/166/166-preview.mp3"
  },
@@ -123,31 +123,31 @@
   "file": "mk_1474.mp3",
   "max": 1.6,
   "align": "peak",
-  "gain": -10,
+  "gain": -6.5,
   "use": "卡片/表格滑入",
   "source": "https://assets.mixkit.co/active_storage/sfx/1474/1474-preview.mp3"
  },
  "ding1": {
-  "file": "mk_2870.mp3",
-  "max": 1.4,
+  "file": "mk_957.mp3",
+  "max": 0.9,
   "align": "on",
-  "gain": -10,
-  "use": "答对 叮",
-  "source": "https://assets.mixkit.co/active_storage/sfx/2870/2870-preview.mp3"
+  "gain": -7.5,
+  "use": "叮：数字",
+  "source": "https://assets.mixkit.co/active_storage/sfx/957/957-preview.mp3"
  },
  "ding3": {
-  "file": "mk_600.mp3",
-  "max": 1.6,
+  "file": "mk_953.mp3",
+  "max": 0.6,
   "align": "on",
-  "gain": -11,
-  "use": "成就铃",
-  "source": "https://assets.mixkit.co/active_storage/sfx/600/600-preview.mp3"
+  "gain": -9.5,
+  "use": "叮：数字",
+  "source": "https://assets.mixkit.co/active_storage/sfx/953/953-preview.mp3"
  },
  "ch1": {
   "file": "mk_2867.mp3",
   "max": 1.2,
   "align": "on",
-  "gain": -9,
+  "gain": -12.5,
   "use": "章节 1 确认音",
   "source": "https://assets.mixkit.co/active_storage/sfx/2867/2867-preview.mp3"
  },
@@ -155,7 +155,7 @@
   "file": "mk_951.mp3",
   "max": 1.5,
   "align": "on",
-  "gain": -10,
+  "gain": -13.5,
   "use": "章节 2 提示音",
   "source": "https://assets.mixkit.co/active_storage/sfx/951/951-preview.mp3"
  },
@@ -163,7 +163,7 @@
   "file": "mk_2344.mp3",
   "max": 1.5,
   "align": "on",
-  "gain": -11,
+  "gain": -14.5,
   "use": "章节 3 魔法铃",
   "source": "https://assets.mixkit.co/active_storage/sfx/2344/2344-preview.mp3"
  },
@@ -171,7 +171,7 @@
   "file": "mk_2608.mp3",
   "max": 1.2,
   "align": "on",
-  "gain": -10,
+  "gain": -13.5,
   "use": "推近 吸入",
   "source": "https://assets.mixkit.co/active_storage/sfx/2608/2608-preview.mp3"
  },
@@ -179,7 +179,7 @@
   "file": "mk_2908.mp3",
   "max": 2.2,
   "align": "peak",
-  "gain": -5,
+  "gain": -8.5,
   "use": "大字冲击 1",
   "source": "https://assets.mixkit.co/active_storage/sfx/2908/2908-preview.mp3"
  },
@@ -187,7 +187,7 @@
   "file": "mk_1143.mp3",
   "max": 2.5,
   "align": "peak",
-  "gain": -6,
+  "gain": -9.5,
   "use": "大字冲击 2",
   "source": "https://assets.mixkit.co/active_storage/sfx/1143/1143-preview.mp3"
  },
@@ -195,7 +195,7 @@
   "file": "mk_1999.mp3",
   "max": 1.2,
   "align": "on",
-  "gain": -11,
+  "gain": -14.5,
   "use": "数字/金币",
   "source": "https://assets.mixkit.co/active_storage/sfx/1999/1999-preview.mp3"
  },
@@ -203,7 +203,7 @@
   "file": "mk_1117.mp3",
   "max": 0.3,
   "align": "on",
-  "gain": -9,
+  "gain": 0.5,
   "use": "打勾 click",
   "source": "https://assets.mixkit.co/active_storage/sfx/1117/1117-preview.mp3"
  },
@@ -211,7 +211,7 @@
   "file": "mk_2069.mp3",
   "max": 1.0,
   "align": "on",
-  "gain": -11,
+  "gain": -14.5,
   "use": "清单收尾",
   "source": "https://assets.mixkit.co/active_storage/sfx/2069/2069-preview.mp3"
  },
@@ -219,7 +219,7 @@
   "file": "mk_1993.mp3",
   "max": 1.0,
   "align": "on",
-  "gain": -11,
+  "gain": -14.5,
   "use": "价签/硬币",
   "source": "https://assets.mixkit.co/active_storage/sfx/1993/1993-preview.mp3"
  },
@@ -227,8 +227,288 @@
   "file": "mk_933.mp3",
   "max": 1.5,
   "align": "on",
-  "gain": -12,
+  "gain": -15.5,
   "use": "提示小字 铃",
   "source": "https://assets.mixkit.co/active_storage/sfx/933/933-preview.mp3"
+ },
+ "accent": {
+  "file": "mk_1464.mp3",
+  "max": 0.6,
+  "align": "on",
+  "gain": -7.5,
+  "use": "Quick swoosh accent：标题/画面出现",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1464/1464-preview.mp3"
+ },
+ "shutter": {
+  "file": "mk_1133.mp3",
+  "max": 0.35,
+  "align": "on",
+  "gain": 4.5,
+  "use": "Camera shutter click：插入照片",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1133/1133-preview.mp3"
+ },
+ "moneybag": {
+  "file": "mk_1989.mp3",
+  "max": 0.8,
+  "align": "on",
+  "gain": 0.5,
+  "use": "Money bag drop：报总价",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1989/1989-preview.mp3"
+ },
+ "coins": {
+  "file": "mk_1939.mp3",
+  "max": 0.9,
+  "align": "on",
+  "gain": 1.5,
+  "use": "Coins handling：算钱",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1939/1939-preview.mp3"
+ },
+ "dingdong": {
+  "file": "mk_109.mp3",
+  "max": 1.9,
+  "align": "on",
+  "gain": -9.5,
+  "use": "Home standard ding dong：到别墅门口",
+  "source": "https://assets.mixkit.co/active_storage/sfx/109/109-preview.mp3"
+ },
+ "door": {
+  "file": "mk_195.mp3",
+  "max": 1.7,
+  "align": "on",
+  "gain": -8.0,
+  "use": "Creaky door open：推门",
+  "source": "https://assets.mixkit.co/active_storage/sfx/195/195-preview.mp3"
+ },
+ "type1": {
+  "file": "mk_1365.mp3",
+  "max": 0.5,
+  "align": "on",
+  "gain": -0.5,
+  "use": "Mechanical typewriter hit：数字落定",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1365/1365-preview.mp3"
+ },
+ "type2": {
+  "file": "mk_1366.mp3",
+  "max": 0.45,
+  "align": "on",
+  "gain": 4.5,
+  "use": "Typewriter soft hit：数字落定",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1366/1366-preview.mp3"
+ },
+ "typebell": {
+  "file": "mk_1368.mp3",
+  "max": 1.5,
+  "align": "on",
+  "gain": -6.5,
+  "use": "Typewriter return bell：清单收尾",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1368/1368-preview.mp3"
+ },
+ "good": {
+  "file": "mk_952.mp3",
+  "max": 1.2,
+  "align": "on",
+  "gain": -7.5,
+  "use": "Correct answer reward：好处",
+  "source": "https://assets.mixkit.co/active_storage/sfx/952/952-preview.mp3"
+ },
+ "bad1": {
+  "file": "mk_950.mp3",
+  "max": 0.6,
+  "align": "on",
+  "gain": -9.5,
+  "use": "Game show wrong answer buzz：坑",
+  "source": "https://assets.mixkit.co/active_storage/sfx/950/950-preview.mp3"
+ },
+ "bad2": {
+  "file": "mk_948.mp3",
+  "max": 1.4,
+  "align": "on",
+  "gain": -12.8,
+  "use": "Wrong answer bass buzzer：坑",
+  "source": "https://assets.mixkit.co/active_storage/sfx/948/948-preview.mp3"
+ },
+ "fall": {
+  "file": "mk_1942.mp3",
+  "max": 1.6,
+  "align": "on",
+  "gain": -8.5,
+  "use": "Falling game over：砍价/下跌",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1942/1942-preview.mp3"
+ },
+ "hammer": {
+  "file": "mk_833.mp3",
+  "max": 0.5,
+  "align": "on",
+  "gain": -5.5,
+  "use": "Metal hammer hit：维修",
+  "source": "https://assets.mixkit.co/active_storage/sfx/833/833-preview.mp3"
+ },
+ "siren": {
+  "file": "mk_1650_cut.wav",
+  "max": 2.0,
+  "align": "on",
+  "gain": -14.5,
+  "use": "Ambulance siren passing by（截 2.9–4.9s）：急诊",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1650/1650-preview.mp3"
+ },
+ "drill": {
+  "file": "mk_855_cut.wav",
+  "max": 1.3,
+  "align": "on",
+  "gain": -8.5,
+  "use": "Electrical drill（截前 1.3s）：装修",
+  "source": "https://assets.mixkit.co/active_storage/sfx/855/855-preview.mp3"
+ },
+ "birds": {
+  "file": "mk_17_cut.wav",
+  "max": 3.0,
+  "align": "on",
+  "gain": -14.5,
+  "use": "Little birds singing（截 2.4–5.4s）：院子",
+  "source": "https://assets.mixkit.co/active_storage/sfx/17/17-preview.mp3"
+ },
+ "woosh": {
+  "file": "mk_1489.mp3",
+  "max": 1.2,
+  "align": "peak",
+  "gain": -7.5,
+  "use": "Air woosh：换场",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1489/1489-preview.mp3"
+ },
+ "swoosh": {
+  "file": "mk_3115.mp3",
+  "max": 0.5,
+  "align": "peak",
+  "gain": -1.5,
+  "use": "Fast transitions swoosh：换场",
+  "source": "https://assets.mixkit.co/active_storage/sfx/3115/3115-preview.mp3"
+ },
+ "hint": {
+  "file": "mk_911.mp3",
+  "max": 1.2,
+  "align": "on",
+  "gain": -7.8,
+  "use": "Interface hint notification：评论区",
+  "source": "https://assets.mixkit.co/active_storage/sfx/911/911-preview.mp3"
+ },
+ "impact": {
+  "file": "mk_2902.mp3",
+  "max": 2.4,
+  "align": "peak",
+  "gain": -8.5,
+  "use": "Movie impact intro presentation：结尾署名",
+  "source": "https://assets.mixkit.co/active_storage/sfx/2902/2902-preview.mp3"
+ },
+ "duang": {
+  "file": "mk_2895.mp3",
+  "max": 0.8,
+  "align": "on",
+  "gain": -5.5,
+  "use": "Duang：标题/署名",
+  "source": "https://assets.mixkit.co/active_storage/sfx/2895/2895-preview.mp3"
+ },
+ "ding2": {
+  "file": "mk_949.mp3",
+  "max": 0.8,
+  "align": "on",
+  "gain": -7.5,
+  "use": "叮：数字",
+  "source": "https://assets.mixkit.co/active_storage/sfx/949/949-preview.mp3"
+ },
+ "mission": {
+  "file": "mk_205.mp3",
+  "max": 0.9,
+  "align": "on",
+  "gain": -5.5,
+  "use": "任务完成：好处",
+  "source": "https://assets.mixkit.co/active_storage/sfx/205/205-preview.mp3"
+ },
+ "wrong1": {
+  "file": "mk_946.mp3",
+  "max": 1.2,
+  "align": "on",
+  "gain": -6.5,
+  "use": "错误：坑",
+  "source": "https://assets.mixkit.co/active_storage/sfx/946/946-preview.mp3"
+ },
+ "wrong2": {
+  "file": "mk_2876.mp3",
+  "max": 1.0,
+  "align": "on",
+  "gain": -3.5,
+  "use": "错误低音：坑",
+  "source": "https://assets.mixkit.co/active_storage/sfx/2876/2876-preview.mp3"
+ },
+ "coin1": {
+  "file": "mk_2038.mp3",
+  "max": 0.8,
+  "align": "on",
+  "gain": -7.5,
+  "use": "金币：报价",
+  "source": "https://assets.mixkit.co/active_storage/sfx/2038/2038-preview.mp3"
+ },
+ "coin2": {
+  "file": "mk_3217.mp3",
+  "max": 0.5,
+  "align": "on",
+  "gain": 0.5,
+  "use": "金币轻：报价",
+  "source": "https://assets.mixkit.co/active_storage/sfx/3217/3217-preview.mp3"
+ },
+ "sweep": {
+  "file": "mk_174.mp3",
+  "max": 0.8,
+  "align": "peak",
+  "gain": -4.5,
+  "use": "嗖：换场",
+  "source": "https://assets.mixkit.co/active_storage/sfx/174/174-preview.mp3"
+ },
+ "airsweep": {
+  "file": "mk_168.mp3",
+  "max": 0.7,
+  "align": "peak",
+  "gain": -5.5,
+  "use": "唰：换场",
+  "source": "https://assets.mixkit.co/active_storage/sfx/168/168-preview.mp3"
+ },
+ "arrow": {
+  "file": "mk_1491.mp3",
+  "max": 0.6,
+  "align": "peak",
+  "gain": -6.5,
+  "use": "咻：换场",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1491/1491-preview.mp3"
+ },
+ "suspense": {
+  "file": "mk_676.mp3",
+  "max": 1.6,
+  "align": "on",
+  "gain": -9.5,
+  "use": "疑问悬念：你敢信吗",
+  "source": "https://assets.mixkit.co/active_storage/sfx/676/676-preview.mp3"
+ },
+ "notify": {
+  "file": "mk_253.mp3",
+  "max": 1.0,
+  "align": "on",
+  "gain": -6.5,
+  "use": "通知：评论区",
+  "source": "https://assets.mixkit.co/active_storage/sfx/253/253-preview.mp3"
+ },
+ "camera": {
+  "file": "mk_1440.mp3",
+  "max": 0.8,
+  "align": "on",
+  "gain": -0.5,
+  "use": "拍照咔嚓：插照片",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1440/1440-preview.mp3"
+ },
+ "lpop": {
+  "file": "mk_3005.mp3",
+  "max": 0.2,
+  "align": "on",
+  "gain": -6.5,
+  "use": "轻 pop：清单",
+  "source": "https://assets.mixkit.co/active_storage/sfx/3005/3005-preview.mp3"
  }
 }

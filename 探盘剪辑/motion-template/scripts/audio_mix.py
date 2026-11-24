@@ -114,7 +114,22 @@ def build_amb(tl, root, n, vmax):
     return a * 0.55
 
 
-def build_sfx(tl, n, vpk):
+def sfx_target(nm):
+    """每类音效最响 100ms 比“说话音量”低多少 dB（用户 11.21：音效太小，后面还要自己加配乐）。"""
+    if any(k in nm for k in ("hit", "slam", "impact", "end")):
+        return -2.5
+    if any(k in nm for k in ("whoosh", "swish", "swoosh", "woosh", "sweep")):
+        return -4.0
+    return -5.5
+
+
+def rms100_max(x):
+    w = int(0.1 * SR)
+    k = max(1, len(x) // w)
+    return np.sqrt((x[: k * w].reshape(k, w) ** 2).mean(1)).max() if len(x) >= w else np.sqrt((x ** 2).mean())
+
+
+def build_sfx(tl, n, vpk, vref=None):
     """sfx_map.json：name → {file, max 最长秒, align on|peak, gain 相对人声峰值 dB}。
     on：去掉开头空白，从动作帧开始响；peak：最响那一下落在动作帧（嗖、重击）。"""
     d = os.path.join(PUB, "sfx_real")
@@ -133,9 +148,14 @@ def build_sfx(tl, n, vpk):
             x = x[max(0, on - int(0.005 * SR)):][: int(m["max"] * SR)].copy()
             pk = int(np.argmax(np.abs(x))) if m.get("align") == "peak" else 0
             fade(x, 0, min(len(x) / SR, 0.12))
-            cache[nm] = (x / (np.abs(x).max() + 1e-9), pk / SR, m["gain"])
-        x, pk, g = cache[nm]
-        place(out, x, max(0, c["t"] - pk), vpk * db(g))
+            x = x / (np.abs(x).max() + 1e-9)
+            cache[nm] = (x, pk / SR, m["gain"], rms100_max(x))
+        x, pk, g, xr = cache[nm]
+        if vref:   # 按说话音量对齐：最响 100ms = 说话音量 + 目标 dB（+ 这一下自己的 g）
+            amp = vref * db(sfx_target(nm) + c.get("g", 0)) / (xr + 1e-12)
+        else:
+            amp = vpk * db(g + c.get("g", 0))
+        place(out, x, max(0, c["t"] - pk), amp)
     return out
 
 
@@ -176,6 +196,7 @@ def main():
     ap.add_argument("root")
     ap.add_argument("out")
     ap.add_argument("--tl", default=os.path.join(HERE, "..", "src", "data", "main.json"))
+    ap.add_argument("--lufs", type=float, default=-16.0, help="整体响度目标（用户要自己加配乐时用 -13）")
     ap.add_argument("--music", action="store_true")
     ap.add_argument("--denoise", action="store_true")
     ap.add_argument("--name", default="成片")
@@ -193,7 +214,10 @@ def main():
     voice = build_voice(tl, a.root, n, dn)
     vpk = np.percentile(np.abs(voice[np.abs(voice) > 1e-4]), 99.5)
     vtrack = (voice + build_amb(tl, a.root, n, np.abs(voice).max()))[:end]
-    sfx = build_sfx(tl, n, vpk)[:end]
+    fr = voice[: len(voice) // 4800 * 4800].reshape(-1, 4800)
+    vr = np.sqrt((fr ** 2).mean(1))
+    vref = np.percentile(vr[vr > vr.max() * 0.05], 90)   # 说话音量（100ms 响度的 90 分位）
+    sfx = build_sfx(tl, n, vpk, vref)[:end]
     mix = vtrack + sfx
     music = None
     if a.music and tl.get("music_tracks"):
@@ -207,8 +231,16 @@ def main():
     os.remove(probe)
     lufs = float([l for l in r.splitlines() if l.strip().startswith("I:")][-1].split()[1])
     # 不再按峰值压整体增益（音效一响整条就变小，用户加配乐时会被盖住）：直接到 -16 LUFS，超过的峰用软限幅压住
-    gain = 0.5 / (np.abs(mix).max() + 1e-9) * db(-16 - lufs)
-    lim = lambda y: np.where(np.abs(y) <= 0.62, y, np.sign(y) * (0.62 + 0.2 * np.tanh((np.abs(y) - 0.62) / 0.2)))   # 采样峰 ≤0.82，真峰约 -1 dBFS
+    gain = 0.5 / (np.abs(mix).max() + 1e-9) * db(a.lufs - lufs)
+
+    def lim(y):   # ffmpeg 限幅器：峰值压到 -1.5 dBFS，前瞻 5ms，不改动没超的部分
+        tmp_in, tmp_out = os.path.join(a.out, "_lim_in.wav"), os.path.join(a.out, "_lim_out.f32")
+        write(tmp_in, np.clip(y, -4, 4) / 4)
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp_in, "-af", "volume=4,alimiter=limit=0.84:attack=5:release=60:level=disabled",
+                        "-f", "f32le", "-ac", "2", "-ar", str(SR), tmp_out], check=True)
+        z = np.fromfile(tmp_out, np.float32).astype(np.float64).reshape(-1, 2)[:, 0]
+        os.remove(tmp_in); os.remove(tmp_out)
+        return z[: len(y)]
     p = lambda s: os.path.join(a.out, f"{a.name}_{s}.wav")
     write(p("混音"), lim(mix * gain))
     write(p("分轨_人声和现场声"), lim(vtrack * gain))
@@ -228,13 +260,26 @@ def main():
     NL = chr(10)
     with open(os.path.join(a.out, f"{a.name}_字幕.srt"), "w", encoding="utf-8") as fh:
         fh.write(NL.join(f"{i}{NL}{ts(u['t0'])} --> {ts(u['t1'])}{NL}{u['text']}{NL}" for i, u in enumerate(subs, 1)))
-    gaps, prev = [], 0.0
-    for u in subs + [{"t0": tl["total"], "t1": tl["total"]}]:
-        if u["t0"] - prev > 1.5:
-            gaps.append(f"{int(prev // 60)}:{prev % 60:04.1f} – {int(u['t0'] // 60)}:{u['t0'] % 60:04.1f}（{u['t0'] - prev:.0f} 秒）")
-        prev = max(prev, u["t1"])
+    # 无人声时段按人声轨的真实音量算（不按字幕空档：字幕被画面大字代替时会误报）
+    vv = np.asarray(voice[:end], dtype=np.float64)
+    if vv.ndim > 1:
+        vv = vv.mean(axis=1)
+    hop = max(1, int(0.01 * SR))
+    nfr = len(vv) // hop
+    vdb = 20 * np.log10(np.sqrt((vv[:nfr * hop].reshape(nfr, hop) ** 2).mean(axis=1)) + 1e-9)
+    ref = np.percentile(vdb[vdb > vdb.max() - 60], 70)
+    gaps, st = [], None
+    fmt = lambda s: f"{int(s // 60)}:{s % 60:04.1f}"
+    for i, qv in enumerate(np.append(vdb < ref - 30, False)):
+        t = i * hop / SR
+        if qv and st is None:
+            st = t
+        elif not qv and st is not None:
+            if t - st >= 1.5 or (i == nfr and t - st >= 0.8):
+                gaps.append(f"{fmt(st)} – {fmt(t)}（{t - st:.1f} 秒）")
+            st = None
     with open(os.path.join(a.out, f"{a.name}_无人声时段.txt"), "w", encoding="utf-8") as fh:
-        fh.write("没人说话超过 1.5 秒的时段（加配乐时这里要把音乐抬起来）：" + NL + NL.join(gaps) + NL)
+        fh.write("没人说话超过 1.5 秒的时段（按人声轨真实音量算；加配乐时这里可以把音乐抬起来）：" + NL + (NL.join(gaps) or "（没有）") + NL)
 
     xs = [c["t"] for c in tl.get("sfx", [])]
     dens = max((sum(1 for y in xs if s <= y < s + 10) for s in np.arange(0, tl["total"], 0.5)), default=0)

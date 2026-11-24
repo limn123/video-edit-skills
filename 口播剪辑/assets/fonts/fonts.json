@@ -1,5 +1,5 @@
 {
- "_说明": "大体积字体不随 skill 分发（不进 git）。scripts/fetch_fonts.py 按这里的地址下载到 assets/fonts/；均为 SIL OFL 1.1。Inter 体积很小，随 skill 分发，不在此列。",
+ "_说明": "大体积字体不随 skill 分发（不进 git）。scripts/fetch_fonts.py 按这里的地址下载到 assets/fonts/（subset_fonts.py 用到时也会自动下载）。Plex / Noto / 寒蝉锦书宋 / 香萃等粗宋为 SIL OFL 1.1；京華老宋体、优设标题黑、站酷酷黑为作者或厂商声明的免费商用（见 families 里的 license），商用前以作者最新说明为准。Inter 体积很小，随 skill 分发，不在此列。",
  "families": {
   "Plex": {
    "name": "IBM Plex Sans SC",
@@ -14,29 +14,151 @@
    "license": "SIL OFL 1.1",
    "home": "https://github.com/notofonts/noto-cjk",
    "release": "https://github.com/notofonts/noto-cjk/tree/Serif2.003/Serif/Variable/TTF/Subset"
+  },
+  "NotoSans": {
+   "name": "Noto Sans SC（可变字体 100–900）",
+   "license": "SIL OFL 1.1",
+   "home": "https://github.com/notofonts/noto-cjk"
+  },
+  "JinShu": {
+   "name": "寒蝉锦书宋 Heavy",
+   "license": "SIL OFL 1.1",
+   "home": "https://github.com/Warren2060/ChillJinshuSong"
+  },
+  "DengCu": {
+   "name": "香萃等粗宋",
+   "license": "SIL OFL 1.1",
+   "home": "https://github.com/Miiiller/Xiangcui-Dengcusong"
+  },
+  "KingHwa": {
+   "name": "京華老宋体（KingHwa_OldSong）",
+   "license": "作者 TerryWang 声明免费商用（free-font 合集标“商免”），字体内无许可文本",
+   "home": "https://zhuanlan.zhihu.com/p/677725322"
+  },
+  "YouShe": {
+   "name": "优设标题黑",
+   "license": "优设网免费商用（free-font 合集标“商免”）",
+   "home": "https://www.uisdc.com/uisdc-first-free-font"
+  },
+  "KuHei": {
+   "name": "站酷酷黑体",
+   "license": "站酷免费商用（free-font 合集标“商免”）；缺“浏”等字，缺字回落优设标题黑",
+   "home": "https://www.zcool.com.cn"
   }
  },
  "fonts": [
-  {"file": "IBMPlexSansSC-SemiBold.otf", "family": "Plex", "weight": 600, "default": true,
+  {
+   "file": "IBMPlexSansSC-SemiBold.otf",
+   "family": "Plex",
+   "weight": 600,
+   "default": true,
    "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-SemiBold.otf",
-   "sha256": "084caa92edc0409fc58fce557a9402bd593eef64257974a94c0491722ce8bdcc"},
-  {"file": "IBMPlexSansSC-Medium.otf", "family": "Plex", "weight": 500, "default": true,
+   "sha256": "084caa92edc0409fc58fce557a9402bd593eef64257974a94c0491722ce8bdcc"
+  },
+  {
+   "file": "IBMPlexSansSC-Medium.otf",
+   "family": "Plex",
+   "weight": 500,
+   "default": true,
    "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Medium.otf",
-   "sha256": "94a5126f3078ee08272ea9bb2809dafec288cbf0fc75f73978f30372c93b4327"},
-  {"file": "NotoSerifSC-VF.ttf", "family": "NotoSerif", "weight": "200-900", "default": true,
+   "sha256": "94a5126f3078ee08272ea9bb2809dafec288cbf0fc75f73978f30372c93b4327"
+  },
+  {
+   "file": "NotoSerifSC-VF.ttf",
+   "family": "NotoSerif",
+   "weight": "200-900",
+   "default": true,
    "url": "https://github.com/notofonts/noto-cjk/raw/Serif2.003/Serif/Variable/TTF/Subset/NotoSerifSC-VF.ttf",
-   "sha256": "5326cfb097e3ab26fcb39329752b5c0a439bf8d5c4649520e4b492939c352a09"},
-  {"file": "IBMPlexSansSC-Thin.otf", "family": "Plex", "weight": 100, "default": false,
-   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Thin.otf"},
-  {"file": "IBMPlexSansSC-ExtraLight.otf", "family": "Plex", "weight": 200, "default": false,
-   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-ExtraLight.otf"},
-  {"file": "IBMPlexSansSC-Light.otf", "family": "Plex", "weight": 300, "default": false,
-   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Light.otf"},
-  {"file": "IBMPlexSansSC-Regular.otf", "family": "Plex", "weight": 400, "default": false,
-   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Regular.otf"},
-  {"file": "IBMPlexSansSC-Text.otf", "family": "Plex", "weight": 450, "default": false,
-   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Text.otf"},
-  {"file": "IBMPlexSansSC-Bold.otf", "family": "Plex", "weight": 700, "default": false,
-   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Bold.otf"}
+   "sha256": "5326cfb097e3ab26fcb39329752b5c0a439bf8d5c4649520e4b492939c352a09"
+  },
+  {
+   "file": "IBMPlexSansSC-Thin.otf",
+   "family": "Plex",
+   "weight": 100,
+   "default": false,
+   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Thin.otf"
+  },
+  {
+   "file": "IBMPlexSansSC-ExtraLight.otf",
+   "family": "Plex",
+   "weight": 200,
+   "default": false,
+   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-ExtraLight.otf"
+  },
+  {
+   "file": "IBMPlexSansSC-Light.otf",
+   "family": "Plex",
+   "weight": 300,
+   "default": false,
+   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Light.otf"
+  },
+  {
+   "file": "IBMPlexSansSC-Regular.otf",
+   "family": "Plex",
+   "weight": 400,
+   "default": false,
+   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Regular.otf"
+  },
+  {
+   "file": "IBMPlexSansSC-Text.otf",
+   "family": "Plex",
+   "weight": 450,
+   "default": false,
+   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Text.otf"
+  },
+  {
+   "file": "IBMPlexSansSC-Bold.otf",
+   "family": "Plex",
+   "weight": 700,
+   "default": false,
+   "url": "https://raw.githubusercontent.com/IBM/plex/%40ibm/plex-sans-sc%401.1.0/packages/plex-sans-sc/fonts/complete/otf/unhinted/IBMPlexSansSC-Bold.otf"
+  },
+  {
+   "file": "ChillJinshuSong-Heavy.otf",
+   "family": "JinShu",
+   "weight": 900,
+   "default": false,
+   "url": "https://github.com/jaywcjlove/free-font/raw/main/docs/fonts/%E5%AF%92%E8%9D%89%E5%AD%97%E5%9E%8B/%E5%AF%92%E8%9D%89%E9%94%A6%E4%B9%A6%E5%AE%8B/%E5%AF%92%E8%9D%89%E9%94%A6%E4%B9%A6%E5%AE%8BGB_Heavy.otf",
+   "sha256": "ef82c300b96641b676681646f46762a46db914b0108d0b49cabd487198fdc1dd"
+  },
+  {
+   "file": "XiangcuiDengcusong.ttf",
+   "family": "DengCu",
+   "weight": 900,
+   "default": false,
+   "url": "https://github.com/jaywcjlove/free-font/raw/main/docs/fonts/%E9%A6%99%E8%90%83/%E9%A6%99%E8%90%83%E7%AD%89%E7%B2%97%E5%AE%8B.ttf",
+   "sha256": "a97c5889f804cde17bd19e44929736e90f0cd4c96ac25120847135a8884f66b2"
+  },
+  {
+   "file": "KingHwaOldSong.ttf",
+   "family": "KingHwa",
+   "weight": 700,
+   "default": false,
+   "url": "https://github.com/jaywcjlove/free-font/raw/main/docs/fonts/%E5%85%B6%E4%BB%96%E5%AD%97%E4%BD%93/%E4%BA%AC%E8%8F%AF%E8%80%81%E5%AE%8B%E4%BD%93.ttf",
+   "sha256": "35d92af5ac4e9485e8e7749098e67211da5885d2697d95aea979fe4acd19ee2a"
+  },
+  {
+   "file": "YouSheBiaoTiHei.ttf",
+   "family": "YouShe",
+   "weight": 900,
+   "default": false,
+   "url": "https://github.com/jaywcjlove/free-font/raw/main/docs/fonts/%E5%85%B6%E4%BB%96%E5%AD%97%E4%BD%93/%E4%BC%98%E8%AE%BE%E6%A0%87%E9%A2%98%E9%BB%91.ttf",
+   "sha256": "dab883d69fb713233ea5d9aff8d1f27ccc2b71e249143edf6ea08367784c5dba"
+  },
+  {
+   "file": "ZcoolKuHei.ttf",
+   "family": "KuHei",
+   "weight": 900,
+   "default": false,
+   "url": "https://github.com/jaywcjlove/free-font/raw/main/docs/fonts/%E7%AB%99%E9%85%B7%E5%AD%97%E4%BD%93%E7%B3%BB%E5%88%97/%E7%AB%99%E9%85%B7%E9%85%B7%E9%BB%91%E4%BD%93.ttf",
+   "sha256": "e7f52420861444677dc8e1c4ad8ae96182277ffe351b9e08d198f967df0bb158"
+  },
+  {
+   "file": "NotoSansSC-VF.ttf",
+   "family": "NotoSans",
+   "weight": "100-900",
+   "default": false,
+   "url": "https://github.com/notofonts/noto-cjk/raw/Sans2.004/Sans/Variable/TTF/Subset/NotoSansSC-VF.ttf"
+  }
  ]
 }

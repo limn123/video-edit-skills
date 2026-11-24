@@ -230,5 +230,21 @@
   "gain": -12,
   "use": "提示小字 铃",
   "source": "https://assets.mixkit.co/active_storage/sfx/933/933-preview.mp3"
+ },
+ "type2": {
+  "file": "mk_1366.mp3",
+  "max": 0.45,
+  "align": "on",
+  "gain": 4.5,
+  "use": "打字光标：一个字一下（也可数字落定）",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1366/1366-preview.mp3"
+ },
+ "accent": {
+  "file": "mk_1464.mp3",
+  "max": 0.6,
+  "align": "on",
+  "gain": -7.5,
+  "use": "Quick swoosh accent：标题/画面出现",
+  "source": "https://assets.mixkit.co/active_storage/sfx/1464/1464-preview.mp3"
  }
 }

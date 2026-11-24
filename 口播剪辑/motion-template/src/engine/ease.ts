@@ -6,6 +6,7 @@ export const invLerp = (a: number, b: number, x: number) => clamp((x - a) / (b -
 export const E = {
   linear: (t: number) => t,
   inOutCubic: (t: number) => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2),
+  outQuad: (t: number) => 1 - (1 - t) * (1 - t),
   outCubic: (t: number) => 1 - Math.pow(1 - t, 3),
   inCubic: (t: number) => t * t * t,
   outQuart: (t: number) => 1 - Math.pow(1 - t, 4),

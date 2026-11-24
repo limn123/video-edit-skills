@@ -7,6 +7,13 @@ __pycache__/
 # 自动下载的大字体（见 assets/fonts/README.md）
 口播剪辑/assets/fonts/IBMPlexSansSC-*.otf
 口播剪辑/assets/fonts/NotoSerifSC-*.ttf
+口播剪辑/assets/fonts/NotoSerifSC-*.otf
+口播剪辑/assets/fonts/NotoSansSC-VF.ttf
+口播剪辑/assets/fonts/ChillJinshuSong-*.otf
+口播剪辑/assets/fonts/XiangcuiDengcusong.ttf
+口播剪辑/assets/fonts/KingHwaOldSong.ttf
+口播剪辑/assets/fonts/YouSheBiaoTiHei.ttf
+口播剪辑/assets/fonts/ZcoolKuHei.ttf
 
 # 动效工程里每条视频生成的素材
 **/motion-template/public/rough.mp4

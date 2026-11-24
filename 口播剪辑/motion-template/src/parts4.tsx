@@ -1,4 +1,4 @@
-// 本条（示例工程）新增的动画积木：菜刀、价签、仪表盘、小人、法槌、锁链、心电线、礼盒、雷达、纸面卡片
+// 本条（本地砍价一刀）新增的动画积木：菜刀、价签、仪表盘、小人、法槌、锁链、心电线、礼盒、雷达、纸面卡片
 import React from "react";
 import { E, clamp, invLerp, lerp } from "./engine/ease";
 import { C } from "./engine/theme";

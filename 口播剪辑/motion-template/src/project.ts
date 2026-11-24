@@ -48,6 +48,35 @@ export const faceAt = (t: number) => {
 export const FACE = faceAt(0);
 
 // 人物全屏 / 圆环：开场、“缺点来了”、“个人意见”+ 人工湖实景、“楼王 2 号楼”全屏，其余讲解段缩进圆环
+// 全屏段按句换景别（11.23 练手认可，爆款口播第 1 条）：每句开头在“原景别 0 / 推近 0.06”之间 0.2 秒快切，像换了机位；
+// 同一景别不连着用两句；开场有 punch 的那几秒不用加。[时间, 推近量]，时间写说这句话的起点（字幕起点）
+// 11.24 起：时间优先写在剪口上（爆款第 10 条“剪口上同时出新东西”），cut_cover.py 会查全屏段剪口有没有被盖住
+export const ALT: [number, number][] = [];
+export const altZoom = (t: number) => {
+  let v = 0;
+  for (const [a, z] of ALT) {
+    if (t < a) break;
+    const k = Math.min(1, Math.max(0, (t - a) / 0.2));
+    const e = k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2;
+    v = v + (z - v) * e;
+  }
+  return 1 + v;
+};
+
+// 全屏段慢推慢拉（11.24 爆款第 11 条，学“粗剪 vs 精剪”里的精剪）：一段话 ≥3 秒时，3–4 秒慢推到 +0.10–0.15 再慢拉回，
+// 和 ALT 硬切轮着用（同一时间只用一种）。[起, 止, 起始推近, 结束推近]，如 [26.0, 29.5, 0, 0.12], [29.5, 33.0, 0.12, 0]。
+// 区间之间保持上一段的结束值，所以推上去之后要写一段拉回 0；有标题纸条的段推近 ≤0.08，渲最大那一帧看发际线。
+export const DRIFT: [number, number, number, number][] = [];
+export const driftZoom = (t: number) => {
+  let v = 0;
+  for (const [a, b, z0, z1] of DRIFT) {
+    if (t < a) break;
+    const k = Math.min(1, Math.max(0, (t - a) / Math.max(0.01, b - a)));
+    v = z0 + (z1 - z0) * (0.5 - 0.5 * Math.cos(Math.PI * k)); // inOutSine：慢起慢停
+  }
+  return 1 + v;
+};
+
 export const MODES: Mode[] = [
   { t: -5.4, mode: "full" },
   { t: 7.55, mode: "pip" },

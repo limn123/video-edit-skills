@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""示例工程音效（本条重新合成，程序化，无版权风险；从 v6 换随机种子、重调 whoosh / pop / ding / punch 的频率和包络）。
+"""《本地示例花园缺点》音效（本条重新合成，程序化，无版权风险；从 v6 换随机种子、重调 whoosh / pop / ding / punch 的频率和包络）。
 本条新增：服务台按铃 desk_bell、衣架挂上咔哒 hanger_1..8（一件比一件高，像音阶往上走）、冷得打哆嗦 shiver、道闸抬杆 barrier、
 汽车停进车位 car_park、温度计下降 cool_down、集卡点亮木琴 blip_1..4（上行）、第二种消息提示 notify_2、第二种印章 stamp_2、闪白转场 flash。
 本条新增：电梯到站叮咚 lift、公交喇叭 bus_horn、汽车呼啸而过 car_by、来电铃 phone_ring、小火车汽笛 train、
