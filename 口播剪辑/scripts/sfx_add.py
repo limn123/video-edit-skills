@@ -3,7 +3,7 @@
 
 python sfx_add.py <音效文件> <新名字> --ref <参照名> --sfx <工程 public/sfx_real 目录> [--max 2.0] [--align peak|on] [--use "用途"]
 
-- 音效库：<工作目录>/音效包/实用音效库（目录说明见 <工作目录>/音效包/音效目录.md）
+- 11.30 起主要给 shengcang_search.py --export 切“第一下”用（first_hit / load）；旧音效库 11.30 已删除
 - 参照名：sfx_map.json 里已经调好音量的同类音效（换镜头用 whoosh3 / lib_whoosh1，冲击用 hit / lib_hit1，轻闷响用 lpop，收尾用 impact，快门用 shutter…），
   新音效最响 100ms 会和参照一样响（参照已经按“比人声低 4–7 dB”调过）。
 - align：嗖、冲击这类“最响那一下对准动作帧”用 peak；咔嗒、快门这类“一出声就是动作帧”用 on。

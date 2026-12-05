@@ -99,7 +99,7 @@ def build_voice(tl, root, n, denoiser=None):
         floors.setdefault(s["file"], []).append(noise_floor(x) - 20 * np.log10(speech_rms(x) + 1e-9))
         r = speech_rms(x)
         ref = ref or r
-        place(v, fade(x * ref / r, 0.025, 0.025), s["t"])
+        place(v, fade(x * ref / r * db(s.get("g", 0)), 0.025, 0.025), s["t"])   # g：这一段在对齐后的音量上再加减几 dB（接回来的轻字用）
     for f, fl in floors.items():
         m = float(np.median(fl))
         print(f"  底噪比人声低 {-m:.0f} dB：{f}" + ("   ← 偏吵，考虑 --denoise" if m > -28 and not denoiser else ""))
@@ -130,9 +130,13 @@ def rms100_max(x):
 
 
 def build_sfx(tl, n, vpk, vref=None):
-    """sfx_map.json：name → {file, max 最长秒, align on|peak, gain 相对人声峰值 dB}。
+    """sfx_map.json：name → {file, max 最长秒, align on|peak, gain 相对人声峰值 dB, tgt 相对说话音量 dB（声仓导出才有）}。
     on：去掉开头空白，从动作帧开始响；peak：最响那一下落在动作帧（嗖、重击）。"""
     d = os.path.join(PUB, "sfx_real")
+    if not tl.get("sfx"):
+        return np.zeros(n)
+    if not os.path.exists(os.path.join(d, "sfx_map.json")):
+        raise SystemExit("public/sfx_real/sfx_map.json 不存在：先跑 shengcang_search.py --export $M/public/sfx_real")
     smap = json.load(open(os.path.join(d, "sfx_map.json"), encoding="utf-8"))
     out = np.zeros(n)
     cache = {}
@@ -149,10 +153,10 @@ def build_sfx(tl, n, vpk, vref=None):
             pk = int(np.argmax(np.abs(x))) if m.get("align") == "peak" else 0
             fade(x, 0, min(len(x) / SR, 0.12))
             x = x / (np.abs(x).max() + 1e-9)
-            cache[nm] = (x, pk / SR, m["gain"], rms100_max(x))
-        x, pk, g, xr = cache[nm]
+            cache[nm] = (x, pk / SR, m.get("gain", -8), rms100_max(x), m.get("tgt", sfx_target(nm)))
+        x, pk, g, xr, tg = cache[nm]
         if vref:   # 按说话音量对齐：最响 100ms = 说话音量 + 目标 dB（+ 这一下自己的 g）
-            amp = vref * db(sfx_target(nm) + c.get("g", 0)) / (xr + 1e-12)
+            amp = vref * db(tg + c.get("g", 0)) / (xr + 1e-12)   # tg：声仓导出的按轻重写好，旧音效按名字猜
         else:
             amp = vpk * db(g + c.get("g", 0))
         place(out, x, max(0, c["t"] - pk), amp)
@@ -236,7 +240,7 @@ def main():
     def lim(y):   # ffmpeg 限幅器：峰值压到 -1.5 dBFS，前瞻 5ms，不改动没超的部分
         tmp_in, tmp_out = os.path.join(a.out, "_lim_in.wav"), os.path.join(a.out, "_lim_out.f32")
         write(tmp_in, np.clip(y, -4, 4) / 4)
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp_in, "-af", "volume=4,alimiter=limit=0.84:attack=5:release=60:level=disabled",
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", tmp_in, "-af", "volume=4,alimiter=limit=0.68:attack=5:release=60:level=disabled",
                         "-f", "f32le", "-ac", "2", "-ar", str(SR), tmp_out], check=True)
         z = np.fromfile(tmp_out, np.float32).astype(np.float64).reshape(-1, 2)[:, 0]
         os.remove(tmp_in); os.remove(tmp_out)

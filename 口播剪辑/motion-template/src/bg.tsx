@@ -1,4 +1,4 @@
-// 铺满全屏的 SVG 背景（与上一条另一条示例同一套）：米白纸面 + 测绘网格 + 缓慢漂移的等高线 + 穿城而过的“本地”河道 + 章节描边大字水印
+// 铺满全屏的 SVG 背景（与上一条《本地买家账本》同一套）：米白纸面 + 测绘网格 + 缓慢漂移的等高线 + 穿城而过的“本地”河道 + 章节描边大字水印
 // 甩镜时整张背景跟着做视差横移（移动量是前景的 1/8），让各段像在同一张大图上推进
 import React, { useMemo } from "react";
 import { E, clamp, invLerp } from "./engine/ease";
@@ -26,8 +26,9 @@ const contour = (i: number, t: number, x0: number, x1: number) => {
   return "M" + pts.join(" L");
 };
 
-export const Backdrop: React.FC<{ t: number }> = ({ t }) => {
-  const pan = bgPan(t);
+// extra：额外横移（巡游画布 camera.tsx 的 tourBgShift 传进来，背景跟镜头做 1/8 视差）；不传 = 原样
+export const Backdrop: React.FC<{ t: number; extra?: number }> = ({ t, extra = 0 }) => {
+  const pan = bgPan(t) + extra;
   const x0 = -200 + Math.floor(pan / 40) * 40;
   const x1 = x0 + W + 600;
   const lines = useMemo(() => Array.from({ length: 16 }).map((_, i) => i), []);

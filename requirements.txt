@@ -6,3 +6,7 @@ jieba
 fonttools
 pillow
 opencv-python
+
+# 可选：用声仓（SoundShelf）按画面搜音效时再装
+# onnxruntime
+# tokenizers

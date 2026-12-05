@@ -248,7 +248,7 @@ export const Cover: React.FC<{ t: number }> = ({ t }) => {
     <div style={{ position: "absolute", left: X, top: Y, width: W - X * 2, opacity: 1 - o, transform: `translateY(${-60 * o}px) translate(${shk(7.0, 1)}px, ${shk(7.0, 2)}px)` }}>
       <div style={{ display: "flex", marginBottom: 14 }}>
         <div style={{ fontFamily: SANS, fontWeight: 600, fontSize: 36, color: "#fff", background: C.deep, padding: "6px 20px 8px", borderRadius: 8, letterSpacing: 2, transform: "rotate(-1.5deg)", boxShadow: "0 6px 16px rgba(40,30,15,0.25)" }}>
-          本地 · 示例花园
+          本地 · 恒大示例花园
         </div>
       </div>
       {strip(<>{hlSpan("优点", C.green, 1)}简单讲</>, -1.2, bump(2.3) * bump(4.76))}

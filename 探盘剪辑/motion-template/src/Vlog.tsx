@@ -2,6 +2,17 @@ import React from "react";
 import {
   AbsoluteFill, Freeze, Img, OffthreadVideo, Sequence, interpolate, spring, staticFile, useCurrentFrame, useVideoConfig, Easing,
 } from "remotion";
+// 11.29 学 OpenMontage 加的积木：描边变实心 / 字透实拍 / 虚化出字 / 定点推近 / 拼图回顾（见 om_fx.tsx 文件头）
+import { CamFx, FxText, Knock, Mosaic, OutFill } from "./om_fx";
+// 11.29 第二批：实拍让位给数字 / 一拍一砸字 / 打字带错字 / 数字越数越大（见 om_fx2.tsx 文件头）
+import { BeatSlam, GrowFx, PivotFx, TypoFx } from "./om_fx2";
+// 11.29 第三批：9 套卡点模板 + 流场背景（kind "beat"）/ 说到词才亮 / 老虎机换词 / 手画线条（见 om_fx3.tsx、beat_tpl.tsx）
+import { BeatFx, DrawPathFx, GlowLineFx, SlotFx } from "./om_fx3";
+// 11.30 第四批：猛推冲镜 / 放射线 / 重击 / 希区柯克变焦 / 整套换色 / 负空间停留 / 字发光束 / 词格爆开 / 光扫过字 / 立体叠层字 / 着色器转场（见 om_fx4.tsx）
+import { Fx4 } from "./om_fx4";
+// 12.5 示例云苑：两个词互换位置 / 一个字一个字跳进来（见 cj_fx.tsx）
+import { FlowRow, Hop, PinTrack, RouteLine, SwapPair } from "./cj_fx";
+const FX4 = new Set(["crash", "burst", "braam", "vertigo", "palflip", "hold", "rays", "wordgrid", "sweep", "depth", "shader"]);
 // 画面全部由时间线 JSON 驱动（scripts/ 里的 Python 生成 src/data/main.json），格式见 skill 的 references/时间线格式.md
 type TL = any;
 const TLCtx = React.createContext<TL>(null);
@@ -35,6 +46,7 @@ const Fonts: React.FC = () => (
     @font-face { font-family: "Smiley Sans"; src: url(${staticFile("fonts/SmileySans-Oblique.ttf")}); }
     @font-face { font-family: "IT"; src: url(${staticFile("fonts/InterTight-VF.ttf")}); font-weight: 100 900; }
     @font-face { font-family: "LC"; src: url(${staticFile("fonts/LongCang-Regular.ttf")}); }
+    @font-face { font-family: "KHOS"; src: url(${staticFile("fonts/KHOS.ttf")}); }
     @font-face { font-family: "NSS"; src: url(${staticFile("fonts/NotoSerifSC-Black.otf")}); }
   `}</style>
 );
@@ -166,15 +178,37 @@ const Flash: React.FC<{ every: number; srcs: any[] }> = ({ every, srcs }) => {
 };
 
 // 小图（网图、横拍照片）不铺满放大：左右铺满宽度，上下用它自己的模糊版垫底；前景慢推
-const PhotoBlur: React.FC<{ src: string; dur: number; zoom?: number[]; cy?: number }> = ({ src, dur, zoom = [1.0, 1.06], cy = 860 }) => {
+const PhotoBlur: React.FC<{ src: string; dur: number; zoom?: number[]; cy?: number; dim?: number }> = ({ src, dur, zoom = [1.0, 1.06], cy = 860, dim = 0.78 }) => {
   const frame = useFrame30();
   const z = interpolate(frame, [0, dur], zoom, { extrapolateLeft: "clamp", extrapolateRight: "clamp" });
   return (
     <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
-      <Img src={clip(src)} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", filter: "blur(42px) brightness(.78)", transform: "scale(1.25)" }} />
+      <Img src={clip(src)} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", filter: `blur(${dim < 0.5 ? 70 : 42}px) brightness(${dim})`, transform: "scale(1.25)" }} />
       <div style={{ position: "absolute", left: 0, top: cy, width: 1080, transform: `translateY(-50%) scale(${z})`, boxShadow: "0 18px 60px rgba(0,0,0,.45)" }}>
         <Img src={clip(src)} style={{ width: 1080, display: "block" }} />
       </div>
+    </AbsoluteFill>
+  );
+};
+
+// 11.26 两张横拍小图上下叠放（学校：小学先出，说到初中时第二张从下面滑上来）。
+// 都按原比例铺满宽度（不放大裁切，小图不糊），背后垫第一张的模糊版；各自慢推
+const PhotoStack: React.FC<{ a: any; b: any; bAt: number; dur: number }> = ({ a, b, bAt, dur }) => {
+  const frame = useFrame30();
+  const k = interpolate(frame, [bAt, bAt + 10], [0, 1], { ...CL, easing: EO });
+  const za = interpolate(frame, [0, dur], [1.0, 1.05], CL);
+  const zb = interpolate(frame, [bAt, dur], [1.0, 1.04], CL);
+  return (
+    <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+      <Img src={clip(a.src)} style={{ position: "absolute", width: "100%", height: "100%", objectFit: "cover", filter: "blur(42px) brightness(.78)", transform: "scale(1.25)" }} />
+      <div style={{ position: "absolute", left: 0, top: a.top, width: 1080, height: a.h, overflow: "hidden", boxShadow: "0 18px 60px rgba(0,0,0,.45)" }}>
+        <Img src={clip(a.src)} style={{ width: 1080, height: a.h, display: "block", objectFit: "cover", objectPosition: a.pos || "50% 50%", transform: `scale(${za})`, transformOrigin: a.origin || "50% 50%" }} />
+      </div>
+      {frame >= bAt && (
+        <div style={{ position: "absolute", left: 0, top: b.top + (1 - k) * 1100, width: 1080, height: b.h, overflow: "hidden", boxShadow: "0 -10px 50px rgba(0,0,0,.4)" }}>
+          <Img src={clip(b.src)} style={{ width: 1080, height: b.h, display: "block", objectFit: "cover", objectPosition: b.pos || "50% 50%", transform: `scale(${zb})`, transformOrigin: b.origin || "50% 50%" }} />
+        </div>
+      )}
     </AbsoluteFill>
   );
 };
@@ -202,7 +236,7 @@ const Inserts: React.FC = () => {
       const from = f(it.t0), dur = f(it.t1) - f(it.t0);
       const d30 = f30(it.t1) - f30(it.t0);
       let body: React.ReactNode = null;
-      if (it.kind === "video") body = <Punch on={it.punch}><Creep zoom={it.zoom} dur={d30}><OffthreadVideo src={clip(it.src)} trimBefore={f(it.from)} playbackRate={it.rate || 1} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} /></Creep></Punch>;
+      if (it.kind === "video") body = <Punch on={it.punch}><Creep zoom={it.zoom} dur={d30}><OffthreadVideo src={clip(it.src)} trimBefore={f(it.from)} playbackRate={it.rate || 1} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />{it.shade ? <AbsoluteFill style={{ background: `rgba(0,0,0,${it.shade})` }} /> : null}</Creep></Punch>;
       if (it.kind === "img") body = (
         <Punch on={it.punch}>
           <KenBurns src={it.src} zoom={it.zoom} pos={it.pos} dur={d30} />
@@ -216,8 +250,12 @@ const Inserts: React.FC = () => {
       if (it.kind === "split2") body = <Split2 a={it.a} b={it.b} splitAt={f30(it.split_at) - f30(it.t0)} dur={d30} />;
       if (it.kind === "pan") body = <Pan src={it.src} h={it.h} x0={it.x0} x1={it.x1} y={it.y} dur={d30} />;
       if (it.kind === "stack2") body = <Stack2 a={it.a} b={it.b} bAt={f30(it.b_at) - f30(it.t0)} dur={d30} />;
-      if (it.kind === "photo") body = <PhotoBlur src={it.src} dur={d30} zoom={it.zoom} cy={it.cy} />;
+      if (it.kind === "photo") body = <PhotoBlur src={it.src} dur={d30} zoom={it.zoom} cy={it.cy} dim={it.dim} />;
+      if (it.kind === "pstack") body = <PhotoStack a={it.a} b={it.b} bAt={f30(it.b_at) - f30(it.t0)} dur={d30} />;
       if (it.kind === "plan") body = <PlanFull o={it} dur={d30} />;
+      if (it.kind === "planhl") body = <PlanHL o={it} dur={d30} />;
+      if (it.kind === "plan2") body = <PlanIntro o={it} dur={d30} />;
+      if (it.kind === "planwind") body = <PlanWind o={it} dur={d30} />;
       if (it.fi || it.fo) body = <Dissolve dur={d30} fi={it.fi} fo={it.fo}>{body}</Dissolve>;
       return <Sequence key={i} from={from} durationInFrames={dur}>{body}</Sequence>;
     })}
@@ -588,7 +626,7 @@ const DmCard: React.FC<{ text: string }> = ({ text }) => {
 
 /* ---------- 素版文字（这条用）：不加底框、不弹跳，白字 + 柔阴影 ---------- */
 // 动效：入场"从模糊到清楚 + 轻轻上浮"（标题逐字、数字从左往右擦出），出场"往上飘 + 淡出 + 轻模糊"
-const SOFT = "0 0 2px rgba(0,0,0,.75), 0 2px 5px rgba(0,0,0,.6), 0 6px 24px rgba(0,0,0,.5)";
+const SOFT = "0 4px 4px rgba(0,0,0,.92), 0 0 3px rgba(0,0,0,.8), 0 6px 22px rgba(0,0,0,.62), 0 0 46px rgba(0,0,0,.32)";   // 11.27 加重（白墙天空上淡阴影看不清）
 const CL = { extrapolateLeft: "clamp", extrapolateRight: "clamp" } as const;
 const EO = Easing.bezier(0.22, 1, 0.36, 1);
 // k：入场进度 0→1；o：出场进度 0→1（最后 outLen 帧）
@@ -630,16 +668,16 @@ const Head: React.FC<{ small: string; big: string; hl?: string; dur: number; y?:
 };
 
 // 左上地点：竖线先长出来，字从左擦出
-const Place: React.FC<{ top: string; name: string; dur: number }> = ({ top, name, dur }) => {
+const Place: React.FC<{ top: string; name: string; dur: number; y?: number; size?: number }> = ({ top, name, dur, y = 150, size = 64 }) => {
   const frame = useFrame30();
   const bar = interpolate(frame, [0, 10], [0, 1], { ...CL, easing: EO });
   const t = io(frame, dur, 4, 12, 8);
   return (
-    <div style={{ position: "absolute", left: 60, top: 150, display: "flex", gap: 18, color: "#fff", textShadow: SOFT, opacity: 1 - t.o, transform: `translateY(${-t.o * 14}px)` }}>
+    <div style={{ position: "absolute", left: 60, top: y, display: "flex", gap: 18, color: "#fff", textShadow: SOFT, opacity: 1 - t.o, transform: `translateY(${-t.o * 14}px)` }}>
       <div style={{ width: 6, background: "#fff", borderRadius: 3, boxShadow: SOFT, transform: `scaleY(${bar})`, transformOrigin: "50% 0" }} />
       <div style={{ ...wipe(t.k), filter: `blur(${(1 - t.k) * 6}px)` }}>
-        <div style={{ fontFamily: "SHSM", fontSize: 36, letterSpacing: 4 }}>{top}</div>
-        <div style={{ fontFamily: TITLE, fontSize: 64, lineHeight: 1.1 }}>{name}</div>
+        <div style={{ fontFamily: "SHSM", fontSize: Math.round(size * 0.56), letterSpacing: 4, color: YEL }}>{top}</div>
+        <div style={{ fontFamily: TITLE, fontSize: size, lineHeight: 1.1 }}>{name}</div>
       </div>
     </div>
   );
@@ -677,7 +715,7 @@ const Num: React.FC<{ v: string; cap?: string; x: number; y: number; color?: str
 };
 
 // 逐条出现的清单：每条前面的色线先长出来，字跟着从左擦出；出场整块上飘
-const Lines: React.FC<{ title?: string; items: [number, string][]; t0: number; dur: number; color?: string; y?: number }> = ({ title, items, t0, dur, color, y = 330 }) => {
+const Lines: React.FC<{ title?: string; items: [number, string][]; t0: number; dur: number; color?: string; y?: number; size?: number }> = ({ title, items, t0, dur, color, y = 330, size = 62 }) => {
   const frame = useFrame30();
   const c = col(color || "hl");
   const all = io(frame, dur, 0, 10, 8);
@@ -689,7 +727,7 @@ const Lines: React.FC<{ title?: string; items: [number, string][]; t0: number; d
         const dash = interpolate(frame - d, [0, 7], [0, 1], { ...CL, easing: EO });
         const k = interpolate(frame - d, [3, 15], [0, 1], { ...CL, easing: EO });
         return (
-          <div key={i} style={{ display: "flex", alignItems: "center", gap: 18, fontFamily: TITLE, fontSize: 62, lineHeight: 1.45, whiteSpace: "nowrap" }}>
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: 18, fontFamily: TITLE, fontSize: size, lineHeight: 1.45, whiteSpace: "nowrap" }}>
             <div style={{ width: 26 * dash, height: 6, background: c, borderRadius: 3, opacity: dash }} />
             <div style={{ ...wipe(k), filter: `blur(${(1 - k) * 5}px)`, transform: `translateX(${(1 - k) * -8}px)` }}>{s}</div>
           </div>
@@ -700,10 +738,10 @@ const Lines: React.FC<{ title?: string; items: [number, string][]; t0: number; d
 };
 
 // 小字说明
-const Small: React.FC<{ text: string; y: number; dur: number }> = ({ text, y, dur }) => {
+const Small: React.FC<{ text: string; y: number; dur: number; size?: number }> = ({ text, y, dur, size = 32 }) => {
   const frame = useFrame30();
   const t = io(frame, dur, 0, 12, 8);
-  return <div style={{ position: "absolute", left: 60, top: y, fontFamily: "SHSM", fontSize: 32, color: "#fff", textShadow: SOFT, ...ioStyle(t, 10), opacity: 0.92 * t.k * (1 - t.o) }}>{text}</div>;
+  return <div style={{ position: "absolute", left: 60, top: y, fontFamily: "SHSM", fontSize: size, color: "#fff", textShadow: SOFT, ...ioStyle(t, 10), opacity: 0.92 * t.k * (1 - t.o) }}>{text}</div>;
 };
 
 // 房间标签：右上一行字，前面一小段横线先划出来，字从左擦出
@@ -934,8 +972,8 @@ const Split2: React.FC<{ a: any; b: any; splitAt: number; dur: number }> = ({ a,
     <AbsoluteFill style={{ background: "#F3F0EA" }}>
       <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: topH, overflow: "hidden" }}>{vid(a)}</div>
       <div style={{ position: "absolute", left: 0, top: topH + 6, width: 1080, height: 951, overflow: "hidden" }}>{vid(b)}</div>
-      <div style={{ position: "absolute", right: 130, top: topH - 150, fontFamily: TITLE, fontSize: 96, color: INK, textShadow: GLOW, ...ioStyle(la, 12) }}>{a.label}</div>
-      <div style={{ position: "absolute", right: 130, top: topH + 40, fontFamily: TITLE, fontSize: 96, color: INK, textShadow: GLOW, opacity: lb.k * (1 - lb.o), filter: `blur(${(1 - lb.k) * 6}px)` }}>{b.label}</div>
+      <div style={{ position: "absolute", right: 130, top: topH - 150, fontFamily: TITLE, fontSize: 96, color: a.light ? "#fff" : INK, textShadow: a.light ? HARD : GLOW, ...ioStyle(la, 12) }}>{a.label}</div>
+      <div style={{ position: "absolute", right: 130, top: topH + 40, fontFamily: TITLE, fontSize: 96, color: b.light ? "#fff" : INK, textShadow: b.light ? HARD : GLOW, opacity: lb.k * (1 - lb.o), filter: `blur(${(1 - lb.k) * 6}px)` }}>{b.label}</div>
     </AbsoluteFill>
   );
 };
@@ -1023,10 +1061,10 @@ const Stack2: React.FC<{ a: any; b: any; bAt: number; dur: number }> = ({ a, b, 
 // 加重阴影：贴字紧阴影 + 大范围暗晕（用户 11.21：“不然不是很明显”）
 const STRONG = "0 4px 4px rgba(0,0,0,.92), 0 0 3px rgba(0,0,0,.8), 0 6px 22px rgba(0,0,0,.62), 0 0 46px rgba(0,0,0,.32)";
 const DROP = "drop-shadow(0 4px 3px rgba(0,0,0,.85)) drop-shadow(0 6px 16px rgba(0,0,0,.55))";
-const YEL = "#FFD84A";
-const FAM: Record<string, string> = { title: "HY", num: "IT", label: "Smiley Sans", hand: "LC" };
+let YEL = "#FFC83C";   // 11.28 示例听澜：暖黄，跟 colors.hl 走
+const FAM: Record<string, string> = { title: "Smiley Sans", num: "IT", label: "Smiley Sans", hand: "LC" };
 const fstyle = (role: string, size: number, color = "#fff"): React.CSSProperties => ({
-  fontFamily: FAM[role] || role, fontSize: size, color, fontWeight: role === "num" ? 900 : 400, lineHeight: 1.1, whiteSpace: "nowrap", textShadow: STRONG,
+  fontFamily: `"${FAM[role] || role}", "Smiley Sans"`, fontSize: size, color, fontWeight: role === "num" ? 900 : 400, lineHeight: 1.1, whiteSpace: "nowrap", textShadow: STRONG,
 });
 const EIO = Easing.inOut(Easing.cubic);
 const at30 = (t: number, t0: number) => f30(t) - f30(t0);   // 绝对秒 → 当前 Sequence 里的帧（30 当量）
@@ -1179,7 +1217,7 @@ const CornerTag: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
 // 户型线稿（照用户发的户型图重画、对齐到同一套墙线；原图坐标 1440×1080）。[键, 名字, 顶点, 中心?]
 type Room = [string, string, number[][], number[]?];
 const R4 = (x0: number, y0: number, x1: number, y1: number) => [[x0, y0], [x1, y0], [x1, y1], [x0, y1]];
-const ROOMS: Room[] = [
+let ROOMS: Room[] = [
   ["客厅", "客厅", R4(825, 300, 1075, 825)],
   ["厨房", "厨房", R4(790, 130, 975, 300)],
   ["北阳台", "阳台", R4(690, 130, 790, 300)],
@@ -1192,16 +1230,17 @@ const ROOMS: Room[] = [
   ["阳台", "阳台", R4(825, 825, 1075, 960)],
   ["过道", "", R4(600, 485, 825, 570)],
 ];
-const MINI_ALWAYS = ["客厅", "厨房", "北卧", "主卧", "次卧", "阳台"];
-const OUTER = [[365, 300], [690, 300], [690, 130], [975, 130], [975, 300], [1075, 300], [1075, 960], [825, 960], [825, 885], [365, 885]];
+let MINI_ALWAYS = ["客厅", "厨房", "北卧", "主卧", "次卧", "阳台"];
+let ORIGIN = [350, 112];   // 11.28：时间线 plan.origin 可改（各条户型图坐标系不同）
+let OUTER = [[365, 300], [690, 300], [690, 130], [975, 130], [975, 300], [1075, 300], [1075, 960], [825, 960], [825, 885], [365, 885]];
 const roomCenter = (k: string, ox: number, oy: number, s: number) => {
   const r = ROOMS.find((x) => x[0] === k)!;
   const xs = r[2].map((p) => p[0]), ys = r[2].map((p) => p[1]);
   const c = r[3] || [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
-  return [ox + (c[0] - 350) * s, oy + (c[1] - 112) * s];
+  return [ox + (c[0] - ORIGIN[0]) * s, oy + (c[1] - ORIGIN[1]) * s];
 };
 const ptsPath = (pts: number[][], ox: number, oy: number, s: number) =>
-  "M" + pts.map(([x, y]) => `${(ox + (x - 350) * s).toFixed(1)} ${(oy + (y - 112) * s).toFixed(1)}`).join(" L") + " Z";
+  "M" + pts.map(([x, y]) => `${(ox + (x - ORIGIN[0]) * s).toFixed(1)} ${(oy + (y - ORIGIN[1]) * s).toFixed(1)}`).join(" L") + " Z";
 
 // mini：小地图样式（无字、细内墙、粗外墙、毛玻璃底）；否则是全屏户型样式（有字、墙线可逐段画出）
 const PlanSvg: React.FC<{ ox: number; oy: number; s: number; lw: number; fs: number; mini?: boolean; drawK?: (i: number) => number; lit?: Record<string, number>; nums?: Record<string, [string, number]>; textOp?: number; children?: React.ReactNode }> = ({ ox, oy, s, lw, fs, mini, drawK = () => 1, lit = {}, nums = {}, textOp = 1, children }) => {
@@ -1229,7 +1268,7 @@ const PlanSvg: React.FC<{ ox: number; oy: number; s: number; lw: number; fs: num
                 strokeDasharray={bal ? undefined : "1 1"} strokeDashoffset={bal ? undefined : 1 - dk}
                 opacity={bal ? (mini ? 0.75 : dk) : 1} />}
               {!mini && nm && (
-                <text x={cx} y={cy} fontFamily="Smiley Sans" fontSize={fs * (nm.length === 1 || k === "衣帽间" ? 0.75 : 1)} fill="#fff"
+                <text x={cx} y={cy} fontFamily={TITLE} fontSize={fs * (nm.length === 1 || k === "衣帽间" ? 0.75 : 1)} fill="#fff"
                   textAnchor="middle" dominantBaseline="central" opacity={interpolate(dk, [0.6, 1], [0, 1], CL) * textOp}>{nm}</text>
               )}
               {!mini && nums[k] && (
@@ -1254,6 +1293,46 @@ const PlanSvg: React.FC<{ ox: number; oy: number; s: number; lw: number; fs: num
       })}
       {children}
     </svg>
+  );
+};
+
+// 11.28 示例听澜：户型全屏（自己按用户户型图重画，没有中介水印）——墙线画出 → 房间名 + 面积 → 顶上一行按说到的时间出（72㎡ / 两房一厅 / 46万）→ lights 依次亮
+const PlanIntro: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const t = (x: number) => at30(x, o.t0);
+  const drawK = (i: number) => o.drawn ? 1 : interpolate(frame - 2, [i * 1.6, i * 1.6 + 11], [0, 1], { ...CL, easing: EIO });   // 12.2：drawn=1 第二次出现不再画墙
+  const lit: Record<string, number> = {};
+  const ls: [string, number][] = o.lights || [];
+  ls.forEach(([k, tt], j) => {
+    const on = interpolate(frame, [t(tt), t(tt) + 6], [0, 1], { ...CL, easing: EO });
+    const off = j + 1 < ls.length && !o.keepLit ? interpolate(frame, [t(ls[j + 1][1]), t(ls[j + 1][1]) + 6], [0, 0.7], CL) : 0;
+    lit[k] = Math.max(lit[k] || 0, on * (1 - off));
+  });
+  const nums: Record<string, [string, number]> = {};
+  for (const [k, v] of Object.entries(o.areas || {})) nums[k] = [v as string, interpolate(frame, [14, 24], [0, 0.9], CL)];
+  const op = interpolate(frame, [0, 5], [0, 1], CL) * (o.fo ? interpolate(frame, [dur - o.fo, dur], [1, 0], CL) : 1);
+  return (
+    <AbsoluteFill style={{ opacity: op, overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: "scale(1.12)", filter: "blur(30px) brightness(.5)" }}>
+        <OffthreadVideo src={clip(o.bg)} trimBefore={f(o.bgFrom)} playbackRate={o.bgRate || 1} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, dur], [1, o.zoom || 1.04], { ...CL, easing: Easing.inOut(Easing.sin) })})` }}>
+        <PlanSvg ox={o.ox} oy={o.oy} s={o.s} lw={o.lw || 7} fs={o.fs || 50} drawK={drawK} lit={lit} nums={nums} />
+      </AbsoluteFill>
+      <div style={{ position: "absolute", left: 0, right: 0, top: o.rowY || 220, display: "flex", justifyContent: "center", alignItems: "baseline", gap: o.rowGap || 34, transform: "translateY(-50%)" }}>
+        {(o.row || []).map(([tt, text, color, size]: [number, string, string?, number?], i: number) => {
+          const k = interpolate(frame - t(tt) + 8, [0, 9], [0, 1], { ...CL, easing: EO });
+          return (
+            <span key={i} style={{ display: "inline-flex", alignItems: "baseline", gap: o.rowGap || 34 }}>
+              {i > 0 && <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: "#fff", boxShadow: STRONG, opacity: k * 0.8, transform: "translateY(-0.4em)" }} />}
+              <span style={{ ...fstyle("title", size || 100, color ? col(color) : "#fff"), display: "inline-block", opacity: k,
+                transform: `translateY(${(1 - k) * 18}px)`, filter: `blur(${(1 - k) * 6}px)` }}>{text}</span>
+            </span>
+          );
+        })}
+      </div>
+      {o.note && <div style={{ position: "absolute", left: 0, right: 0, top: o.noteY || 1690, textAlign: "center", ...fstyle("label", 34), opacity: 0.85 }}>{o.note}</div>}
+    </AbsoluteFill>
   );
 };
 
@@ -1385,12 +1464,72 @@ const Arc270: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
   );
 };
 
+
+/* ---------- 11.26 示例北区：宋体片头 / 户型图逐类高亮 ---------- */
+// 宋体片头：第 0 帧完整出现，轻呼吸，最后 8 帧上飘模糊淡出
+const SerifHead: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const q = interpolate(frame, [dur - 8, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  const br = 1 + 0.015 * Math.sin(frame / 10);
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: o.y, display: "flex", flexDirection: "column", alignItems: "center",
+      transform: `translateY(-50%) translateY(${-q * 22}px) scale(${br})`, opacity: 1 - q, filter: `blur(${q * 8}px)` }}>
+      {o.small && <span style={{ ...fstyle("label", o.smallSize || 60, "#fff"), letterSpacing: 6, marginBottom: 6 }}>{o.small}</span>}
+      <span style={serif(o.size || 190)}>{o.big}</span>
+      {o.sub && <span style={{ ...fstyle("label", o.subSize || 84, YEL), letterSpacing: 4, marginTop: 10 }}>{o.sub}</span>}
+    </div>
+  );
+};
+
+// 户型图逐类高亮：底下是实拍虚化压暗，中间户型图，groups 依次亮（前一组淡到 45%），上方一行字跟着出
+const PlanHL: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const W = o.w || 1040, sc = W / (o.iw || 1440), H = (o.ih || 1080) * sc, left = (1080 - W) / 2, top = o.cy - H / 2;
+  const z = interpolate(frame, [0, dur], [1, o.zoom || 1.04], { ...CL, easing: Easing.inOut(Easing.sin) });
+  const gs: any[] = o.groups || [];
+  const starts = gs.map((g) => at30(g.t, o.t0));
+  const inK = interpolate(frame, [0, 8], [0, 1], { ...CL, easing: EO });
+  return (
+    <AbsoluteFill style={{ background: "#000", overflow: "hidden" }}>
+      <AbsoluteFill style={{ filter: "blur(34px) brightness(.5)", transform: "scale(1.15)" }}>
+        <OffthreadVideo src={clip(o.bg)} trimBefore={f(o.bgFrom)} playbackRate={o.bgRate || 1} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </AbsoluteFill>
+      <div style={{ position: "absolute", left, top, width: W, height: H, transform: `scale(${z * (0.96 + 0.04 * inK)})`, opacity: inK,
+        boxShadow: "0 24px 70px rgba(0,0,0,.55)" }}>
+        <Img src={clip(o.src)} style={{ width: W, height: H, display: "block" }} />
+        {gs.map((g, i) => {
+          const k = interpolate(frame - starts[i], [0, 8], [0, 1], { ...CL, easing: EO });
+          const nxt = i + 1 < gs.length ? interpolate(frame - starts[i + 1], [0, 8], [0, 1], CL) : 0;
+          const a = k * (1 - 0.55 * nxt);
+          return (g.rects as number[][]).map((r, j) => (
+            <div key={`${i}-${j}`} style={{ position: "absolute", left: r[0] * sc, top: r[1] * sc, width: (r[2] - r[0]) * sc, height: (r[3] - r[1]) * sc,
+              background: g.color, opacity: a * 0.55, boxShadow: `inset 0 0 0 ${5 * k}px ${g.edge || g.color}`, transform: `scale(${1.06 - 0.06 * k})` }} />
+          ));
+        })}
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: top - (o.rowDy || 110), display: "flex", justifyContent: "center", alignItems: "baseline", gap: 26, transform: "translateY(-50%)",
+        opacity: o.rowOut != null ? interpolate(frame, [at30(o.rowOut, o.t0), at30(o.rowOut, o.t0) + 6], [1, 0], CL) : 1 }}>
+        {gs.map((g, i) => {
+          const k = interpolate(frame - starts[i], [0, 9], [0, 1], { ...CL, easing: EO });
+          if (!g.label) return null;   // 12.5：只亮房间、不加标签
+          return (
+            <span key={i} style={{ display: "inline-flex", alignItems: "baseline", gap: 26 }}>
+              {i > 0 && <span style={{ ...serif(70), opacity: k * 0.8 }}>·</span>}
+              <span style={{ ...serif(o.rowSize || 104, g.text_color || "#fff"), opacity: k, transform: `translateY(${(1 - k) * 18}px)`, filter: `blur(${(1 - k) * 6}px)`, display: "inline-block" }}>{g.label}</span>
+            </span>
+          );
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
 // 整屏轻震（72万 砸下那一下）：ov kind "shake"
 /* ---------- 11.22 练手：剪映预设包学来的版式（宋体 + 硬投影 / 引号框句 / 竖排 / 降级叠加 / 打字机疑问 / 一大一小 / 大字当底） ---------- */
 // 硬投影（预设包里 2153 次的那种：黑、右下错开、几乎不虚）+ 保留一圈暗晕，白墙上也看得清
 const HARD = "4px 5px 0 rgba(0,0,0,.62), 0 0 3px rgba(0,0,0,.75), 0 6px 22px rgba(0,0,0,.5), 0 0 46px rgba(0,0,0,.28)";
 const serif = (size: number, color = "#fff"): React.CSSProperties => ({
-  fontFamily: "NSS", fontWeight: 900, fontSize: size, color, lineHeight: 1.08, whiteSpace: "nowrap", textShadow: HARD,
+  fontFamily: TITLE, fontWeight: 400, fontSize: size, color, lineHeight: 1.08, whiteSpace: "nowrap", textShadow: HARD,   // 11.28：这条统一用标题字（优设标题黑），不混宋体
 });
 // 一句话里只亮一个词：hl 那段换黄
 const hlSpans = (text: string, hl?: string, color = YEL) => {
@@ -1455,17 +1594,18 @@ const Slam72D: React.FC<{ o: any; dur: number }> = ({ o }) => {
   const mb = interpolate(frame, [L - 5, L], [14, 0], CL);
   const D = at30(o.demote, o.t0);
   const dk = interpolate(frame, [D, D + 12], [0, 1], { ...CL, easing: EIO });
-  const sm = interpolate(frame, [0, 6], [0, 1], CL) * (1 - dk);
+  const sm = (o.instant ? 1 : interpolate(frame, [0, 6], [0, 1], CL)) * (1 - (o.keepSmall ? 0 : dk));
+  const smq = o.smallOut != null ? interpolate(frame, [at30(o.smallOut, o.t0), at30(o.smallOut, o.t0) + 6], [1, 0], CL) : 1;
   return (
     <>
-      <div style={{ position: "absolute", left: 0, right: 0, top: o.y - 175, textAlign: "center", opacity: sm, transform: "translateY(-50%)" }}>
-        <span style={fstyle("label", 56)}>{o.small}</span>
+      <div style={{ position: "absolute", left: 0, right: 0, top: o.y - (o.smallDy || 175), textAlign: "center", opacity: sm * smq, transform: "translateY(-50%)" }}>
+        <span style={fstyle(o.smallRole || "label", o.smallSize || 56)}>{o.small}</span>
       </div>
       <div style={{ position: "absolute", left: 540, top: o.y + dk * (o.ddy || 110), display: "flex", alignItems: "baseline", gap: 6,
         transform: `translate(-50%, -50%) scale(${s * (1 + (o.grow || 0.5) * dk)})`, opacity: (frame >= L - 5 ? 1 : 0) * (1 - (1 - (o.ghost || 0.2)) * dk),
         filter: `blur(${mb * 0.5 + dk * 2.5}px)` }}>
-        <span style={{ ...fstyle("num", 260, YEL), textShadow: dk > 0.5 ? "none" : STRONG }}>{o.num}</span>
-        <span style={{ ...fstyle("title", 130), textShadow: dk > 0.5 ? "none" : STRONG }}>{o.unit}</span>
+        <span style={{ ...fstyle("num", o.numSize || 260, YEL), textShadow: dk > 0.5 ? "none" : STRONG }}>{o.num}</span>
+        <span style={{ ...fstyle("title", o.unitSize || 130), textShadow: dk > 0.5 ? "none" : STRONG }}>{o.unit}</span>
       </div>
     </>
   );
@@ -1504,9 +1644,10 @@ const BigSmall: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
   const q = interpolate(frame, [dur - 6, dur], [0, 1], CL);
   const S = o.size || 170;
   return (
-    <div style={{ position: "absolute", left: o.x, top: o.y, transform: "translateY(-50%)", opacity: 1 - q, display: "flex", alignItems: "flex-end", gap: 16 }}>
+    <div style={{ position: "absolute", left: o.x, top: o.y, transform: "translateY(-50%)", opacity: 1 - q, display: "flex",
+      flexDirection: o.below ? "column" : "row", alignItems: o.below ? "flex-start" : "flex-end", gap: o.below ? 2 : 16 }}>
       <span style={{ ...serif(S), opacity: k1, transform: `translateY(${(1 - k1) * 26}px)`, filter: `blur(${(1 - k1) * 8}px)` }}>{o.big}</span>
-      <span style={{ ...fstyle("label", o.smallSize || 64, YEL), marginBottom: S * 0.12,
+      <span style={{ ...fstyle("label", o.smallSize || 64, YEL), marginBottom: o.below ? 0 : S * 0.12, marginLeft: o.below ? 8 : 0,
         clipPath: `inset(-60px calc(${(1 - k2) * 100}% - ${k2 * 60}px) -60px -60px)` }}>{o.small}</span>
     </div>
   );
@@ -1553,6 +1694,40 @@ const Shake: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   return <AbsoluteFill style={{ transform: `translate(${amp}px, ${amp * 0.6}px)` }}>{children}</AbsoluteFill>;
 };
 
+// 11.28 示例听澜：三个需求一行（预算 · 上学 · 物业），说到哪个亮哪个；结尾总结时同一行回来，每个词下面落一个答案（46万 / 明德 / 绿城）
+const Needs: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const S = o.size || 76;
+  const q = o.exit === "cut" ? 0 : interpolate(frame, [dur - 7, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: o.y, display: "flex", justifyContent: "center", gap: o.gap || 70,
+      opacity: 1 - q, transform: `translateY(${-q * 14}px)`, filter: `blur(${q * 6}px)` }}>
+      {(o.items as any[]).map(([t, word, at, ans]: [number, string, number?, string?], i: number) => {
+        const a = o.instant ? -99 : at30(t, o.t0);
+        const k = interpolate(frame - a, [0, 9], [0, 1], { ...CL, easing: EO });
+        const b = at != null ? at30(at, o.t0) : 9999;
+        const ka = interpolate(frame - b, [0, 9], [0, 1], { ...CL, easing: EO });
+        const lit = frame >= a && (o.litAll || (i + 1 >= o.items.length || frame < at30(o.items[i + 1][0], o.t0) || o.keepLit));
+        const dot = i > 0 ? <span style={{ position: "absolute", left: -(o.gap || 70) / 2 - 5, top: S * 0.5, width: 10, height: 10, borderRadius: 5, background: "#fff", boxShadow: STRONG, opacity: 0.8 * k }} /> : null;
+        return (
+          <div key={i} style={{ position: "relative", display: "flex", flexDirection: "column", alignItems: "center" }}>
+            {dot}
+            <span style={{ ...fstyle("title", S, lit || ka > 0 ? "#fff" : "rgba(255,255,255,.62)"), display: "inline-block", opacity: k,
+              transform: `translateY(${(1 - k) * 16}px) scale(${ka > 0 ? 1 - 0.18 * ka : 1})`, filter: `blur(${(1 - k) * 6}px)` }}>{word}</span>
+            {ans && <span style={{ ...fstyle("title", o.ansSize || S * 1.25, YEL), display: "inline-block", marginTop: -4, opacity: ka,
+              transform: `translateY(${(1 - ka) * -22}px) scale(${1.25 - 0.25 * ka})`, filter: `blur(${(1 - ka) * 6}px)` }}>{ans}</span>}
+            {o.underline !== 0 && <span style={{ position: "absolute", left: 4, right: 4, top: S * 1.12, height: 6, borderRadius: 3, background: YEL,
+              boxShadow: "0 3px 6px rgba(0,0,0,.55)", transform: `scaleX(${lit && ka === 0 ? interpolate(frame - a, [4, 12], [0, 1], { ...CL, easing: EO }) : 0})`, transformOrigin: "left" }} />}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// om_fx 积木拿字体 / 重点黄 / 素材路径用（CLIPDIR、YEL、TITLE 是运行时按时间线改的，所以每次现取）
+const fxEnv = () => ({ title: TITLE, yel: YEL, clipUrl: clip, fps: FPS });
+
 const Overlays: React.FC = () => {
   const tl = useTL();
   return (
@@ -1582,11 +1757,11 @@ const Overlays: React.FC = () => {
       if (o.kind === "comment") body = <CommentCard code={o.text} dur={d30} />;
       if (o.kind === "dm") body = <DmCard text={o.text} />;
       if (o.kind === "head") body = <Head small={o.small} big={o.big} hl={o.hl} dur={d30} y={o.y} instant={o.t0 === 0} />;
-      if (o.kind === "place") body = <Place top={o.top} name={o.name} dur={d30} />;
+      if (o.kind === "place") body = <Place top={o.top} name={o.name} dur={d30} y={o.y} size={o.size} />;
       if (o.kind === "sec") body = <Sec tag={o.tag} n={o.n} text={o.text} color={col(o.color)} dur={d30} />;
       if (o.kind === "num") body = <Num v={o.v} cap={o.cap} x={o.x} y={o.y} color={o.color} dur={d30} align={o.align} size={o.size} />;
-      if (o.kind === "lines") body = <Lines title={o.title} items={o.items} t0={o.t0} dur={d30} color={o.color} y={o.y} />;
-      if (o.kind === "small") body = <Small text={o.text} y={o.y} dur={d30} />;
+      if (o.kind === "lines") body = <Lines title={o.title} items={o.items} t0={o.t0} dur={d30} color={o.color} y={o.y} size={o.size} />;
+      if (o.kind === "small") body = <Small text={o.text} y={o.y} dur={d30} size={o.size} />;
       if (o.kind === "spot") body = <Spot text={o.text} dur={d30} />;
       if (o.kind === "wall") body = <Wall tag={o.tag} text={o.text} color={o.color} x={o.x ?? 60} y={o.y} size={o.size} ink={o.ink} dur={d30} align={o.align} tc={o.tc} />;
       if (o.kind === "inksmall") body = <InkSmall text={o.text} x={o.x} y={o.y} ink={o.ink} dur={d30} />;
@@ -1615,10 +1790,522 @@ const Overlays: React.FC = () => {
       if (o.kind === "typeq") body = <TypeQ o={o} dur={d30} />;
       if (o.kind === "bigsmall") body = <BigSmall o={o} dur={d30} />;
       if (o.kind === "backdrop") body = <Backdrop o={o} dur={d30} />;
+      if (o.kind === "serifhead") body = <SerifHead o={o} dur={d30} />;
+      if (o.kind === "oldhead") body = <OldHead o={o} dur={d30} />;
+      if (o.kind === "tag2") body = <Tag2 o={o} dur={d30} />;
+      if (o.kind === "vplace") body = <VPlace o={o} dur={d30} />;
+      if (o.kind === "fillbar") body = <FillBar o={o} dur={d30} />;
+      if (o.kind === "wallnum") body = <WallNum o={o} dur={d30} />;
+      if (o.kind === "bigbg") body = <BigBg o={o} dur={d30} />;
+      if (o.kind === "typeq2") body = <TypeQ2 o={o} dur={d30} />;
+      if (o.kind === "floors") body = <Floors o={o} dur={d30} />;
+      if (o.kind === "hookrow") body = <HookRow o={o} dur={d30} />;
+      if (o.kind === "bigword") body = <BigWord o={o} dur={d30} />;
+      if (o.kind === "roomidx") body = <RoomIdx o={o} dur={d30} />;
+      if (o.kind === "ledger") body = <Ledger o={o} dur={d30} />;
+      if (o.kind === "swapword") body = <SwapWord o={o} dur={d30} />;
+      if (o.kind === "needs") body = <Needs o={o} dur={d30} />;
+      if (o.kind === "outfill") body = <OutFill o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "knock") body = <Knock o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "mosaic") body = <Mosaic o={o} dur={d30} env={fxEnv()} />;
+      if ((o.kind === "dof" && o.text) || (o.kind === "tzoom" && o.tag)) body = <FxText o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "pivot") body = <PivotFx o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "beatslam") body = <BeatSlam o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "typo") body = <TypoFx o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "growcount") body = <GrowFx o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "beat") body = <BeatFx o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "glowline") body = <GlowLineFx o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "slot") body = <SlotFx o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "drawpath") body = <DrawPathFx o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "swappair") body = <SwapPair o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "hop") body = <Hop o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "flowrow") body = <FlowRow o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "pintrack") body = <PinTrack o={o} dur={d30} env={fxEnv()} />;
+      if (o.kind === "routeline") body = <RouteLine o={o} dur={d30} env={fxEnv()} />;
+      if (FX4.has(o.kind)) body = <Fx4 o={o} dur={d30} env={fxEnv()} base={tl.base} />;
       if (!body) return null;
       return <Sequence key={i} from={from} durationInFrames={dur}>{body}</Sequence>;
     })}
   </>
+  );
+};
+
+/* ---------- 11.27 示例假日：老宋片头 / 植物标注线 / 楼层条 ---------- */
+const oldsong = (size: number, color = "#fff"): React.CSSProperties => ({
+  fontFamily: "KHOS", fontSize: size, color, lineHeight: 1.1, whiteSpace: "nowrap", textShadow: HARD,
+});
+// 老宋片头：t0=0 时第 0 帧完整；否则大字从模糊里显出 + 字距收紧；黄色小字从左擦出；出场整块上飘淡出
+const OldHead: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const instant = o.t0 === 0;
+  const k = instant ? 1 : interpolate(frame, [0, 14], [0, 1], { ...CL, easing: EO });
+  const k2 = instant ? 1 : interpolate(frame, [8, 20], [0, 1], { ...CL, easing: EO });
+  const q = interpolate(frame, [dur - 8, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: o.y ?? 300, display: "flex", flexDirection: "column", alignItems: "center",
+      opacity: 1 - q, transform: `translateY(${-q * 20}px)`, filter: `blur(${q * 7}px)` }}>
+      {o.small && <span style={{ ...fstyle("label", o.smallSize || 52), letterSpacing: 6, marginBottom: 8, ...wipe(k2) }}>{o.small}</span>}
+      <span style={{ ...oldsong(o.size || 150), letterSpacing: (1 - k) * 30, opacity: k, filter: `blur(${(1 - k) * 10}px)` }}>
+        {o.marks ? Array.from(o.big as string).map((c, i) => {
+          const m = (o.marks as number[][]).find((mm) => i >= mm[0] && i < mm[1]);
+          const since = m ? (o.t0 + frame / 30 - m[2]) * 30 : -1;
+          const bump = since >= 0 ? 1 + 0.08 * Math.sin(Math.PI * Math.min(1, since / 8)) : 1;
+          return <span key={i} style={{ display: "inline-block", color: since >= 0 ? YEL : "#fff", transform: `scale(${bump})` }}>{c}</span>;
+        }) : o.big}
+      </span>
+      {o.sub && <span style={{ ...fstyle("label", o.subSize || 68, YEL), letterSpacing: 4, marginTop: 14, ...wipe(k2) }}>{o.sub}</span>}
+    </div>
+  );
+};
+
+// 植物标注线（像植物图鉴）：小白点先亮 → 细线从点画向字 → 名字从左擦出（+ 黄色小字）。
+// pts=[[成片秒, x, y]…] 让点跟着镜头挪（缓动插值）；dx/dy 是字相对点的偏移
+const Tag2: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const pts: number[][] = o.pts;
+  const t = o.t0 + frame / 30;
+  let x = pts[0][1], y = pts[0][2];
+  for (let j = 0; j < pts.length - 1; j++) {
+    if (t >= pts[j][0] && t <= pts[j + 1][0]) {
+      const u = Easing.inOut(Easing.sin)((t - pts[j][0]) / Math.max(1e-6, pts[j + 1][0] - pts[j][0]));
+      x = pts[j][1] + (pts[j + 1][1] - pts[j][1]) * u; y = pts[j][2] + (pts[j + 1][2] - pts[j][2]) * u;
+    }
+  }
+  if (t > pts[pts.length - 1][0]) { x = pts[pts.length - 1][1]; y = pts[pts.length - 1][2]; }
+  // lx/ly 给了就把字钉在固定位置（字块左下角），线从点连过去，镜头再怎么摇字也不出画
+  const fixed = o.lx != null;
+  const dx = fixed ? o.lx + 30 - x : o.dx ?? 120, dy = fixed ? o.ly - y : o.dy ?? -140;
+  const dot = interpolate(frame, [0, 6], [0, 1], { ...CL, easing: Easing.out(Easing.back(2)) });
+  const ln = interpolate(frame, [3, 12], [0, 1], { ...CL, easing: EO });
+  const k = interpolate(frame, [9, 21], [0, 1], { ...CL, easing: EO });
+  const k2 = interpolate(frame, [15, 27], [0, 1], { ...CL, easing: EO });
+  const q = interpolate(frame, [dur - 8, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  const L = Math.hypot(dx, dy), ang = (Math.atan2(dy, dx) * 180) / Math.PI;
+  const right = dx >= 0;
+  return (
+    <div style={{ position: "absolute", left: 0, top: 0, width: 1080, height: 1920, opacity: 1 - q, filter: `blur(${q * 5}px)` }}>
+      <div style={{ position: "absolute", left: x - 11, top: y - 11, width: 22, height: 22, borderRadius: 11, background: "#fff",
+        boxShadow: "0 0 0 7px rgba(255,255,255,.3), 0 2px 10px rgba(0,0,0,.7)", transform: `scale(${dot})` }} />
+      <div style={{ position: "absolute", left: x, top: y - 2.5, width: L * ln, height: 5, borderRadius: 3, background: "#fff",
+        boxShadow: "0 2px 6px rgba(0,0,0,.6)", transform: `rotate(${ang}deg)`, transformOrigin: "0 50%" }} />
+      <div style={fixed ? { position: "absolute", left: o.lx, top: o.ly - 14, transform: "translateY(-100%)" }
+        : { position: "absolute", left: right ? x + dx + 16 : undefined, right: right ? undefined : 1080 - (x + dx) + 16, top: y + dy, transform: "translateY(-50%)", textAlign: right ? "left" : "right" }}>
+        <div style={{ ...oldsong(o.size || 88), ...wipe(k) }}>{o.text}</div>
+        {o.sub && <div style={{ ...fstyle("label", o.subSize || 46, YEL), marginTop: 6, ...wipe(k2) }}>{o.sub}</div>}
+      </div>
+    </div>
+  );
+};
+
+// 楼层条：左上竖排 3F / 2F / 1F，当前层放大变白、黄条滑过去、右边擦出一行小字；keys=[[成片秒, 楼层, 小字]…]
+const Floors: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const t = o.t0 + frame / 30;
+  const keys = o.keys as [number, number, string][];
+  let ci = 0;
+  keys.forEach((k, i) => { if (t >= k[0]) ci = i; });
+  const cur = keys[ci], prev = ci > 0 ? keys[ci - 1] : cur;
+  const since = (t - cur[0]) * 30;
+  const mv = ci > 0 ? interpolate(since, [0, 10], [0, 1], { ...CL, easing: EO }) : 1;
+  const inK = interpolate(frame, [0, 10], [0, 1], { ...CL, easing: EO });
+  const q = interpolate(frame, [dur - 8, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  const n = o.n || 3, gap = 104;
+  const posOf = (fl: number) => (n - fl) * gap;
+  const hy = posOf(prev[1]) + (posOf(cur[1]) - posOf(prev[1])) * mv;
+  const lab = interpolate(since, [4, 16], [0, 1], { ...CL, easing: EO });
+  return (
+    <div style={{ position: "absolute", left: o.x ?? 74, top: o.y ?? 160, opacity: inK * (1 - q), transform: `translateY(${(1 - inK) * 14 - q * 14}px)` }}>
+      <div style={{ position: "absolute", left: -22, top: hy + 18, width: 7, height: gap - 36, background: YEL, borderRadius: 4, boxShadow: "0 2px 8px rgba(0,0,0,.55)" }} />
+      {Array.from({ length: n }, (_, i) => n - i).map((fl) => {
+        const w = fl === cur[1] ? mv : fl === prev[1] && ci > 0 ? 1 - mv : 0;
+        return (
+          <div key={fl} style={{ position: "absolute", left: 0, top: posOf(fl), height: gap, display: "flex", alignItems: "center", gap: 22 }}>
+            <span style={{ ...oldsong(66 + 26 * w), opacity: 0.8 + 0.2 * w }}>{fl}F</span>
+            {fl === cur[1] && cur[2] && <span style={{ ...fstyle("label", 50), ...wipe(lab) }}>{cur[2]}</span>}
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+
+// 竖排地点：大近景自拍胸前放不下时，贴在脸旁边的背景里。竖线先往下长，老宋大字从上往下擦出，黄色小字跟着
+const VPlace: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const bar = interpolate(frame, [0, 10], [0, 1], { ...CL, easing: EO });
+  const k = interpolate(frame, [4, 18], [0, 1], { ...CL, easing: EO });
+  const k2 = interpolate(frame, [10, 22], [0, 1], { ...CL, easing: EO });
+  const q = interpolate(frame, [dur - 8, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  const vw = (kk: number): React.CSSProperties => ({ clipPath: `inset(-40px -40px calc(${(1 - kk) * 100}% - ${kk * 40}px) -40px)`, filter: `blur(${(1 - kk) * 6}px)` });
+  return (
+    <div style={{ position: "absolute", left: o.x ?? 70, top: o.y ?? 380, display: "flex", flexDirection: "row-reverse", gap: 14, opacity: 1 - q, transform: `translateY(${-q * 14}px)` }}>
+      <div style={{ width: 6, background: "#fff", borderRadius: 3, boxShadow: SOFT, transform: `scaleY(${bar})`, transformOrigin: "50% 0" }} />
+      <div style={{ ...oldsong(o.size || 92), writingMode: "vertical-rl", letterSpacing: 6, ...vw(k) }}>{o.name}</div>
+      {o.top && <div style={{ ...fstyle("label", o.topSize || 44, YEL), writingMode: "vertical-rl", letterSpacing: 4, marginTop: 8, ...vw(k2) }}>{o.top}</div>}
+    </div>
+  );
+};
+/* ---------- 11.27 第 2 轮：进度条 / 墙上数字 / 大字当底 / 老宋打字机 ---------- */
+// 进度条：老宋大字 + 一根细轨道，说到 f0 开始填、f1 填满，labelAt 时黄色小字轻轻跳一下（“拉满”）
+const FillBar: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const k = interpolate(frame, [0, 12], [0, 1], { ...CL, easing: EO });
+  const fill = interpolate(frame, [at30(o.f0, o.t0), at30(o.f1, o.t0)], [0, 1], { ...CL, easing: Easing.inOut(Easing.cubic) });
+  const lk = interpolate(frame - at30(o.labelAt, o.t0), [0, 8], [0, 1], { ...CL, easing: EO });
+  const q = interpolate(frame, [dur - 8, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  const W = o.w || 640;
+  return (
+    <div style={{ position: "absolute", left: o.x ?? 80, top: o.y ?? 300, opacity: 1 - q, transform: `translateY(${-q * 14}px)`, filter: `blur(${q * 6}px)` }}>
+      <div style={{ ...oldsong(o.size || 150), opacity: k, transform: `translateY(${(1 - k) * 16}px)`, filter: `blur(${(1 - k) * 8}px)` }}>{o.text}</div>
+      <div style={{ position: "relative", marginTop: 30, width: W, height: 18 }}>
+        <div style={{ position: "absolute", left: 0, top: 0, width: W * k, height: 18, borderRadius: 9, border: "3px solid #fff", boxSizing: "border-box",
+          boxShadow: "0 3px 10px rgba(0,0,0,.6), 0 0 26px rgba(0,0,0,.35)" }} />
+        <div style={{ position: "absolute", left: 5, top: 5, width: Math.max(0, (W - 10) * fill), height: 8, borderRadius: 4, background: YEL }} />
+        <span style={{ position: "absolute", left: W + 26, top: 9, display: "inline-block", transform: `translateY(-50%) scale(${1 + 0.08 * Math.sin(Math.PI * lk)})`,
+          transformOrigin: "0% 50%", opacity: lk, ...fstyle("label", o.labelSize || 66, YEL) }}>{o.label}</span>
+      </div>
+    </div>
+  );
+};
+
+// 墙上数字：小字一行先擦出 → “做了” → 数字从大到正落定（不弹）→ “次”
+const WallNum: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const sk = interpolate(frame, [0, 10], [0, 1], { ...CL, easing: EO });
+  const rk = interpolate(frame - at30(o.rowAt, o.t0), [0, 10], [0, 1], { ...CL, easing: EO });
+  const nk = interpolate(frame - at30(o.landAt, o.t0), [0, 9], [0, 1], { ...CL, easing: EO });
+  const pk = interpolate(frame - at30(o.postAt ?? o.landAt, o.t0), [0, 8], [0, 1], { ...CL, easing: EO });
+  const q = interpolate(frame, [dur - 8, dur], [0, 1], { ...CL, easing: Easing.in(Easing.cubic) });
+  const rise = (kk: number): React.CSSProperties => ({ opacity: kk, transform: `translateY(${(1 - kk) * 14}px)`, filter: `blur(${(1 - kk) * 6}px)` });
+  return (
+    <div style={{ position: "absolute", left: o.x ?? 80, top: o.y ?? 620, opacity: 1 - q, transform: `translateY(${-q * 14}px)` }}>
+      <div style={{ ...fstyle("label", o.smallSize || 60), display: "inline-block", ...wipe(sk) }}>{o.small}</div>
+      <div style={{ display: "flex", alignItems: "baseline", gap: 14, marginTop: 4 }}>
+        <span style={{ ...oldsong(o.size || 110), ...rise(rk) }}>{o.pre}</span>
+        <span style={{ ...oldsong(o.numSize || 200, YEL), display: "inline-block", opacity: nk, transform: `scale(${1.22 - 0.22 * nk})`,
+          transformOrigin: "50% 85%", filter: `blur(${(1 - nk) * 8}px)` }}>{o.num}</span>
+        <span style={{ ...oldsong(o.size || 110), ...rise(pk) }}>{o.post}</span>
+      </div>
+    </div>
+  );
+};
+
+// 大字当底：一个超大字压暗放后面（亮画面用深色半透明），前面一句逐字浮现
+const BigBg: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const gk = interpolate(frame, [0, 14], [0, 1], { ...CL, easing: EO });
+  const q = interpolate(frame, [dur - 6, dur], [0, 1], CL);
+  const chars = Array.from(o.text as string);
+  return (
+    <AbsoluteFill style={{ opacity: 1 - q }}>
+      <div style={{ position: "absolute", left: 0, right: 0, top: o.ghostY ?? 820, textAlign: "center", transform: `translateY(-50%) scale(${1.12 - 0.12 * gk})`, opacity: gk }}>
+        <span style={o.outline
+          ? { fontFamily: "KHOS", fontSize: o.ghostSize || 980, lineHeight: 1, color: "rgba(255,255,255,.07)", WebkitTextStroke: `${o.stroke || 5}px rgba(255,255,255,.92)`,
+              filter: "drop-shadow(0 0 5px rgba(0,0,0,.5)) drop-shadow(0 5px 16px rgba(0,0,0,.32))" }
+          : { fontFamily: "KHOS", fontSize: o.ghostSize || 980, lineHeight: 1, color: o.ghostColor || "rgba(30,27,24,.42)" }}>{o.ghost}</span>
+      </div>
+      <div style={{ position: "absolute", left: 0, right: 0, top: o.y ?? 1380, display: "flex", justifyContent: "center", transform: "translateY(-50%)" }}>
+        {chars.map((c, i) => {
+          const kk = interpolate(frame - 3 - i * 2, [0, 8], [0, 1], { ...CL, easing: EO });
+          return <span key={i} style={{ ...oldsong(o.size || 140), display: "inline-block", opacity: kk, transform: `translateY(${(1 - kk) * 16}px)`, filter: `blur(${(1 - kk) * 5}px)` }}>{c}</span>;
+        })}
+      </div>
+    </AbsoluteFill>
+  );
+};
+
+// 老宋打字机疑问句：小字一行先出，大字整句先占位，几组各从说到的那一帧打出，黄光标跟着
+const TypeQ2: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const step = o.step || 2;
+  const chars: { c: string; at: number; color: string }[] = [];
+  for (const [t, text, color] of o.groups as [number, string, string?][]) {
+    Array.from(text).forEach((c, i) => chars.push({ c, at: at30(t, o.t0) + i * step, color: color ? col(color) : "#fff" }));
+  }
+  const shown = chars.filter((x) => frame >= x.at).length;
+  const last = chars[chars.length - 1].at;
+  const blink = frame < last + 16 && Math.floor(frame / 6) % 2 === 0;
+  const sk = interpolate(frame - at30(o.smallAt ?? o.t0, o.t0), [0, 8], [0, 1], { ...CL, easing: EO });
+  const q = o.exit === "cut" ? 0 : interpolate(frame, [dur - 6, dur], [0, 1], CL);
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: o.y, display: "flex", flexDirection: "column", alignItems: "center", transform: "translateY(-50%)", opacity: 1 - q }}>
+      {o.small && <span style={{ ...fstyle("label", o.smallSize || 56), display: "inline-block", marginBottom: 4, ...wipe(sk) }}>{o.small}</span>}
+      <div style={{ display: "flex" }}>
+        {chars.map((x, i) => (
+          <span key={i} style={{ ...oldsong(o.size || 104, x.color), position: "relative", opacity: i < shown ? 1 : 0 }}>
+            {x.c}
+            {i === shown - 1 && blink && <span style={{ position: "absolute", right: -14, top: "12%", width: 8, height: "76%", background: YEL, boxShadow: HARD }} />}
+          </span>
+        ))}
+      </div>
+    </div>
+  );
+};
+
+/* ---------- 11.29 示例花园边户：开头数字跟话落 / 户型上画风和窗 / 门牌号房间标签 / ＋－清单 / 逐词换 / 大字 ---------- */
+// 开头：第 0 帧“小字 / 大标题”，boomAt 时标色那段猛跳一下；swapAt 起换成几行字，按说到的时间一个个落定（items: [[落定秒, [[字, 角色, 字号, 颜色?]…], 第几行]]）
+const HookRow: React.FC<{ o: any; dur: number }> = ({ o }) => {
+  const frame = useFrame30();
+  const t = (x: number) => at30(x, o.t0);
+  const swap = t(o.swapAt);
+  const bk = frame - t(o.boomAt);
+  const bs = bk < 0 ? 1 : interpolate(bk, [0, 3, 10], [1, 1.32, 1], { ...CL, easing: Easing.out(Easing.cubic) });
+  const br = bk < 0 ? 0 : interpolate(bk, [0, 3, 10], [0, -6, 0], CL);
+  const glow = bk < 0 ? 1 : interpolate(bk, [0, 2, 9], [1, 1.5, 1], CL);
+  const rows: any[][] = [];
+  (o.items || []).forEach((it: any) => { (rows[it[2]] = rows[it[2]] || []).push(it); });
+  return (
+    <>
+      {(o.ghost != null || frame < swap) && (
+        <div style={{ position: "absolute", left: 0, right: 0, top: o.headY, textAlign: "center", transform: "translateY(-50%)" }}>
+          {o.small && <div style={{ ...fstyle("title", o.smallSize || 64), marginBottom: 6 }}>{o.small}</div>}
+          <div>
+            {o.head.map(([s, c]: [string, string?], i: number) => (
+              <span key={i} style={{ ...fstyle("title", o.headSize || 150, c ? col(c) : "#fff"), display: "inline-block",
+                ...(c ? { transform: `scale(${bs}) rotate(${br}deg)`, filter: `brightness(${glow})`, transformOrigin: "50% 65%" } : {}) }}>{s}</span>
+            ))}
+          </div>
+        </div>
+      )}
+      {(o.ghost != null || frame >= swap) && rows.map((its, r) => its && (
+        <div key={r} style={{ position: "absolute", left: 0, right: 0, top: o.rowY[r], display: "flex", justifyContent: "center", alignItems: "baseline", gap: o.gap ?? 30, transform: "translateY(-50%)" }}>
+          {its.map(([tt, parts]: [number, any[]], j: number) => {
+            const L = o.inLen || 6;
+            const a = t(tt) - L;
+            const k = interpolate(frame - a, [0, L], [0, 1], { ...CL, easing: EO });
+            const G = o.ghost;
+            const pk = G != null ? interpolate(frame - a, [0, L, L + 6], [0, 1.22, 1], CL) : 0;
+            const st: React.CSSProperties = G != null
+              ? { opacity: G + (1 - G) * k, transform: `scale(${frame < a ? 1 : pk || 1})`, filter: frame < a ? "saturate(0) brightness(1.6)" : `saturate(${k})` }
+              : { opacity: frame < a ? 0 : k, transform: `translateY(${(1 - k) * -40}px) scale(${1 + (1 - k) * 0.28})`, filter: `blur(${(1 - k) * 10}px)` };
+            return (
+              <span key={j} style={{ display: "inline-flex", alignItems: "baseline", transformOrigin: "50% 70%", ...st }}>
+                {parts.map(([s, role, size, c]: [string, string, number, string?], m: number) => (
+                  <span key={m} style={{ ...fstyle(role, size, c ? col(c) : "#fff"), marginLeft: m ? (o.unitGap ?? 6) : 0 }}>{s}</span>
+                ))}
+              </span>
+            );
+          })}
+        </div>
+      ))}
+    </>
+  );
+};
+
+// 大字冲击：land 落定（放大 + 模糊 → 清楚），可带一行小字 smallAt 擦出
+const BigWord: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const L = o.inLen || 6;
+  const a = at30(o.land, o.t0) - L;
+  const k = interpolate(frame - a, [0, L], [0, 1], { ...CL, easing: EO });
+  const sk = o.small ? interpolate(frame - at30(o.smallAt, o.t0), [0, 8], [0, 1], { ...CL, easing: EO }) : 0;
+  const q = o.exit === "cut" ? 0 : interpolate(frame, [dur - 6, dur], [0, 1], CL);
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: o.y, textAlign: "center", transform: "translateY(-50%)", opacity: (frame < a ? 0 : 1) * (1 - q) }}>
+      <div style={{ ...fstyle("title", o.size || 240, col(o.color || "#fff")), display: "inline-block", opacity: k,
+        transform: `scale(${1 + (1 - k) * 0.35})`, filter: `blur(${(1 - k) * 12}px)`, letterSpacing: o.ls ?? "0.04em" }}>{o.text}</div>
+      {o.small && <div style={{ ...fstyle("label", o.smallSize || 56, col(o.smallColor || "#fff")), marginTop: 4, ...wipe(sk) }}>{o.small}</div>}
+    </div>
+  );
+};
+
+// 折线 → 平滑曲线（Catmull-Rom）
+const smoothPath = (pts: number[][]) => {
+  let d = `M${pts[0][0].toFixed(1)} ${pts[0][1].toFixed(1)}`;
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[i - 1] || pts[i], p1 = pts[i], p2 = pts[i + 1], p3 = pts[i + 2] || p2;
+    const c1 = [p1[0] + (p2[0] - p0[0]) / 6, p1[1] + (p2[1] - p0[1]) / 6];
+    const c2 = [p2[0] - (p3[0] - p1[0]) / 6, p2[1] - (p3[1] - p1[1]) / 6];
+    d += ` C${c1[0].toFixed(1)} ${c1[1].toFixed(1)} ${c2[0].toFixed(1)} ${c2[1].toFixed(1)} ${p2[0].toFixed(1)} ${p2[1].toFixed(1)}`;
+  }
+  return d;
+};
+
+// 户型全屏 + 风和窗：墙线画出 → winds（一阵风从南阳台穿过客厅从北 / 侧边的窗出去，虚线一直往前流）→ windows（外墙上的窗一扇扇亮）
+// → rows（顶上一行，按 from 换组）→ lights（某间房填色）→ south（“南”指向）。坐标都是户型图像素（tl.plan.origin 起）
+const PlanWind: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const t = (x: number) => at30(x, o.t0);
+  const drawK = (i: number) => interpolate(frame - 2, [i * 1.6, i * 1.6 + 11], [0, 1], { ...CL, easing: EIO });
+  const lit: Record<string, number> = {};
+  (o.lights || []).forEach(([k, tt]: [string, number]) => { lit[k] = interpolate(frame, [t(tt), t(tt) + 7], [0, 1], { ...CL, easing: EO }) * (o.litOp ?? 0.9); });
+  const op = interpolate(frame, [0, 5], [0, 1], CL) * (o.fo ? interpolate(frame, [dur - o.fo, dur], [1, 0], CL) : 1);
+  const P = (x: number, y: number) => [o.ox + (x - ORIGIN[0]) * o.s, o.oy + (y - ORIGIN[1]) * o.s];
+  const WC = col(o.windColor || "c");
+  const winds = (o.winds || []).map((w: any, i: number) => {
+    const k = interpolate(frame, [t(w.t), t(w.t) + (w.len || 22)], [0, 1], { ...CL, easing: Easing.inOut(Easing.sin) });
+    if (k <= 0) return null;
+    const pts = w.pts.map(([x, y]: number[]) => P(x, y));
+    const d = smoothPath(pts);
+    const n = pts.length, a = pts[n - 2], b = pts[n - 1];
+    const ang = Math.atan2(b[1] - a[1], b[0] - a[0]);
+    const ah = 30, aw = 0.55;
+    const head = `M${b[0] + Math.cos(ang) * 8} ${b[1] + Math.sin(ang) * 8} L${b[0] - Math.cos(ang - aw) * ah} ${b[1] - Math.sin(ang - aw) * ah} L${b[0] - Math.cos(ang + aw) * ah} ${b[1] - Math.sin(ang + aw) * ah} Z`;
+    const flow = -(frame - t(w.t)) * (w.speed || 3.2);
+    return (
+      <g key={"w" + i}>
+        <mask id={`wm${i}`} maskUnits="userSpaceOnUse" x={0} y={0} width={1080} height={1920}>
+          <path d={d} fill="none" stroke="#fff" strokeWidth={60} strokeLinecap="round" pathLength={1} strokeDasharray={`${k} 1`} />
+        </mask>
+        <g mask={`url(#wm${i})`}>
+          <path d={d} fill="none" stroke={WC} strokeWidth={30} strokeLinecap="round" opacity={0.28} filter="url(#windglow)" />
+          <path d={d} fill="none" stroke={WC} strokeWidth={10} strokeLinecap="round" strokeDasharray="34 22" strokeDashoffset={flow} style={{ filter: DROP }} />
+        </g>
+        <path d={head} fill={WC} opacity={interpolate(k, [0.9, 1], [0, 1], CL)} style={{ filter: DROP }} />
+      </g>
+    );
+  });
+  const wins = (o.windows || []).map(([tt, x0, y0, x1, y1]: number[], i: number) => {
+    const k = interpolate(frame, [t(tt), t(tt) + 7], [0, 1], { ...CL, easing: EO });
+    if (k <= 0) return null;
+    const [ax, ay] = P(x0, y0), [bx, by] = P(x1, y1);
+    const fl = interpolate(frame - t(tt), [0, 4, 14], [0, 1.0, 0.45], CL);
+    return (
+      <g key={"n" + i}>
+        <line x1={ax} y1={ay} x2={bx} y2={by} stroke={WC} strokeWidth={34} strokeLinecap="round" opacity={0.35 + fl * 0.4} filter="url(#windglow)" pathLength={1} strokeDasharray={`${k} 1`} />
+        <line x1={ax} y1={ay} x2={bx} y2={by} stroke={WC} strokeWidth={14} strokeLinecap="round" pathLength={1} strokeDasharray={`${k} 1`} />
+      </g>
+    );
+  });
+  let south: React.ReactNode = null;
+  if (o.south) {
+    const k = interpolate(frame, [t(o.south.t), t(o.south.t) + 9], [0, 1], { ...CL, easing: EO });
+    const [sx, sy] = [o.south.x, o.south.y];
+    south = (
+      <g opacity={k} transform={`translate(0 ${(1 - k) * -16})`} style={{ filter: DROP }}>
+        <text x={sx} y={sy} fontFamily={TITLE} fontSize={o.south.size || 70} fill={col(o.south.color || "hl")} textAnchor="middle" dominantBaseline="central">南</text>
+        <path d={`M${sx} ${sy + 50} L${sx} ${sy + 120} M${sx - 18} ${sy + 100} L${sx} ${sy + 122} L${sx + 18} ${sy + 100}`} stroke={col(o.south.color || "hl")} strokeWidth={8} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+      </g>
+    );
+  }
+  let grp: any = null;
+  for (const g of (o.rows || []) as any[]) if (frame >= t(g.from)) grp = g;
+  const gk = grp ? interpolate(frame - t(grp.from), [0, 5], [0, 1], CL) : 0;
+  return (
+    <AbsoluteFill style={{ opacity: op, overflow: "hidden" }}>
+      <AbsoluteFill style={{ transform: "scale(1.12)", filter: `blur(30px) brightness(${o.dim ?? 0.5})` }}>
+        <OffthreadVideo src={clip(o.bg)} trimBefore={f(o.bgFrom)} playbackRate={o.bgRate || 1} muted style={{ width: "100%", height: "100%", objectFit: "cover" }} />
+      </AbsoluteFill>
+      <AbsoluteFill style={{ transform: `scale(${interpolate(frame, [0, dur], [1, o.zoom || 1.03], { ...CL, easing: Easing.inOut(Easing.sin) })})` }}>
+        <PlanSvg ox={o.ox} oy={o.oy} s={o.s} lw={o.lw || 6} fs={o.fs || 44} drawK={drawK} lit={lit}>
+          <defs><filter id="windglow" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation={9} /></filter></defs>
+          {wins}
+          {winds}
+          {south}
+        </PlanSvg>
+      </AbsoluteFill>
+      {grp && (
+        <div style={{ position: "absolute", left: 0, right: 0, top: o.rowY || 200, display: "flex", justifyContent: "center", alignItems: "baseline", gap: o.rowGap || 26, transform: "translateY(-50%)", opacity: gk }}>
+          {grp.items.map(([tt, text, color, size]: [number, string, string?, number?], i: number) => {
+            const k = interpolate(frame - t(tt) + 7, [0, 8], [0, 1], { ...CL, easing: EO });
+            return (
+              <span key={i} style={{ display: "inline-flex", alignItems: "baseline", gap: o.rowGap || 26 }}>
+                {i > 0 && <span style={{ display: "inline-block", width: 10, height: 10, borderRadius: 5, background: "#fff", boxShadow: STRONG, opacity: k * 0.85, transform: "translateY(-0.45em)" }} />}
+                <span style={{ ...fstyle("title", size || 92, color ? col(color) : "#fff"), display: "inline-block", opacity: k,
+                  transform: `translateY(${(1 - k) * 16}px)`, filter: `blur(${(1 - k) * 6}px)` }}>
+                  {Array.isArray(text) ? (text as any[]).map(([s, role, sz]: [string, string, number?], m: number) => (
+                    <span key={m} style={fstyle(role, sz || size || 92, color ? col(color) : "#fff")}>{s}</span>
+                  )) : text}
+                </span>
+              </span>
+            );
+          })}
+        </div>
+      )}
+      {(o.tags || []).map(([tt, text, x, y, color, size, role]: [number, any, number, number, string?, number?, string?], i: number) => {
+        const k = interpolate(frame - t(tt) + 6, [0, 8], [0, 1], { ...CL, easing: EO });
+        const parts: any[] = typeof text === "string" ? [[text, role || "title", size || 76]] : text;
+        return (
+          <div key={"tg" + i} style={{ position: "absolute", left: x - 300, width: 600, top: y, textAlign: "center", transform: `translateY(calc(-50% + ${(1 - k) * 14}px))`, opacity: k, filter: `blur(${(1 - k) * 5}px)` }}>
+            {parts.map(([s2, r2, z2]: [string, string, number], m: number) => <span key={m} style={fstyle(r2, z2, color ? col(color) : "#fff")}>{s2}</span>)}
+          </div>
+        );
+      })}
+      {o.note && <div style={{ position: "absolute", left: 0, right: 0, top: o.noteY || 1455, textAlign: "center", ...fstyle("label", 32), opacity: 0.8, transform: "translateY(-50%)" }}>{o.note}</div>}
+    </AbsoluteFill>
+  );
+};
+
+// 门牌号房间标签（左上）：大号数字像门牌一样往上翻 01→02…，旁边房间名 + 一行小字；subs 让小字跟着话换（儿童房 → 书房 → 客房）
+const RoomIdx: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const t = (x: number) => at30(x, o.t0);
+  const keys = o.keys as [number, string, string, string?][];
+  let cur = 0;
+  keys.forEach(([tt], i) => { if (frame >= t(tt)) cur = i; });
+  const since = frame - t(keys[cur][0]);
+  const q = o.exit === "cut" ? 0 : interpolate(frame, [dur - 6, dur], [0, 1], CL);
+  let sub = keys[cur][3] || "", subSince = since - 5;
+  for (const [tt, s] of (o.subs || []) as [number, string][]) if (frame >= t(tt) - 3 && tt >= keys[cur][0]) { sub = s; subSince = frame - (t(tt) - 3); }
+  const kN = interpolate(since, [0, 6], [0, 1], { ...CL, easing: EO });
+  const prev = cur > 0 ? keys[cur - 1][1] : null;
+  const kName = interpolate(since - 2, [0, 9], [0, 1], { ...CL, easing: EO });
+  const kSub = interpolate(subSince, [0, 7], [0, 1], { ...CL, easing: EO });
+  const NS = o.numSize || 150;
+  return (
+    <div style={{ position: "absolute", left: o.x ?? 60, top: o.y ?? 150, opacity: 1 - q, display: "flex", alignItems: "flex-start", gap: o.gapX ?? 20 }}>
+      <div style={{ position: "relative", height: NS * 1.12, width: NS * 1.3, clipPath: "inset(-6px -60px -6px -60px)" }}>
+        {prev && since < 8 && <span style={{ position: "absolute", left: 0, top: 0, ...fstyle("num", NS), transform: `translateY(${-kN * NS * 1.2}px)` }}>{prev}</span>}
+        <span style={{ position: "absolute", left: 0, top: 0, ...fstyle("num", NS), opacity: cur === 0 ? kN : 1, transform: `translateY(${(1 - kN) * NS * 1.2}px)` }}>{keys[cur][1]}</span>
+      </div>
+      <div style={{ paddingTop: NS * (o.namePad ?? 0.06) }}>
+        <div style={{ ...fstyle("title", o.nameSize || 92), ...wipe(kName) }}>{keys[cur][2]}</div>
+        {sub && <div style={{ ...fstyle("label", o.subSize || 54, col(o.subColor || "c")), marginTop: 6, ...wipe(kSub) }}>{sub}</div>}
+      </div>
+    </div>
+  );
+};
+
+// ＋/－ 清单：符号先划出（＋ 横一笔再竖一笔），字跟着擦出；items: [[落定秒, "+"|"-", 文字 或 [[字, 颜色?]…], 颜色?]]
+const Ledger: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const S = o.size || 76;
+  const q = o.exit === "cut" ? 0 : interpolate(frame, [dur - 6, dur], [0, 1], CL);
+  const center = o.align === "center";
+  return (
+    <div style={{ position: "absolute", left: center ? 0 : o.x ?? 70, right: center ? 0 : undefined, top: o.y, opacity: 1 - q,
+      display: "flex", flexDirection: "column", alignItems: center ? "center" : "flex-start", transform: o.vc ? "translateY(-50%)" : undefined }}>
+      {o.items.map(([tt, sign, text, c]: [number, string, any, string?], i: number) => {
+        const a = at30(tt, o.t0) - (o.lead ?? 8);
+        const k1 = interpolate(frame - a, [0, 5], [0, 1], { ...CL, easing: EO });
+        const k2 = interpolate(frame - a - 2, [0, 5], [0, 1], { ...CL, easing: EO });
+        const k3 = interpolate(frame - a - 3, [0, 8], [0, 1], { ...CL, easing: EO });
+        const color = col(c || (sign === "+" ? "c" : "hl"));
+        const bw = S * 0.58, bt = Math.max(8, S * 0.14);
+        const parts: [string, string?, string?][] = typeof text === "string" ? [[text]] : text;
+        return (
+          <div key={i} style={{ display: "flex", alignItems: "center", gap: S * 0.3, marginTop: i ? (o.gap ?? 14) : 0, opacity: frame < a ? 0 : 1 }}>
+            <div style={{ position: "relative", width: bw, height: bw, flex: "none", filter: DROP }}>
+              <div style={{ position: "absolute", left: 0, top: (bw - bt) / 2, width: bw, height: bt, borderRadius: bt / 2, background: color, transform: `scaleX(${k1})` }} />
+              {sign === "+" && <div style={{ position: "absolute", top: 0, left: (bw - bt) / 2, width: bt, height: bw, borderRadius: bt / 2, background: color, transform: `scaleY(${k2})` }} />}
+            </div>
+            <span style={{ display: "inline-block", ...wipe(k3) }}>
+              {parts.map(([s, pc, rl], m) => <span key={m} style={fstyle(rl || o.role || "title", rl === "num" ? S * 0.92 : S, pc ? col(pc) : "#fff")}>{s}</span>)}
+            </span>
+          </div>
+        );
+      })}
+    </div>
+  );
+};
+
+// 逐词换：同一个位置的字跟着话一个个换掉（硬切 + 4 帧轻放大落定）；small 是上面一行小字
+const SwapWord: React.FC<{ o: any; dur: number }> = ({ o, dur }) => {
+  const frame = useFrame30();
+  const its = o.items as [number, string, string?][];
+  const lead = o.lead ?? 2;
+  let cur = -1;
+  its.forEach(([tt], i) => { if (frame >= at30(tt, o.t0) - lead) cur = i; });
+  const sk = o.small ? interpolate(frame - at30(o.smallAt ?? o.t0, o.t0), [0, 8], [0, 1], { ...CL, easing: EO }) : 0;
+  const since = cur >= 0 ? frame - (at30(its[cur][0], o.t0) - lead) : 0;
+  const k = interpolate(since, [0, 4], [0, 1], { ...CL, easing: EO });
+  const q = o.exit === "cut" ? 0 : interpolate(frame, [dur - 5, dur], [0, 1], CL);
+  return (
+    <div style={{ position: "absolute", left: 0, right: 0, top: o.y, textAlign: "center", transform: "translateY(-50%)", opacity: 1 - q }}>
+      {o.small && <div style={{ ...fstyle("label", o.smallSize || 52, col(o.smallColor || "#fff")), marginBottom: 4, ...wipe(sk) }}>{o.small}</div>}
+      {cur >= 0 && <div style={{ ...fstyle("title", o.size || 130, col(its[cur][2] || "#fff")), display: "inline-block", transform: `scale(${1.1 - 0.1 * k})`, filter: `blur(${(1 - k) * 6}px)`, opacity: 0.35 + 0.65 * k }}>{its[cur][1]}</div>}
+    </div>
   );
 };
 
@@ -1696,16 +2383,21 @@ export const Vlog: React.FC<{ tl: TL }> = ({ tl }) => {
   CLIPDIR = t.clipdir || "clips";
   COL = { ...COL_DEFAULT, ...(t.colors || {}) };
   SUB_Y = t.sub_y || 1470;
-  if (t.fonts?.title) { TITLE = t.fonts.title.family; TITLE_FILE = t.fonts.title.file; }
+  if (t.fonts?.title) { TITLE = t.fonts.title.family; TITLE_FILE = t.fonts.title.file; FAM.title = TITLE; }
+  if (t.colors?.hl) YEL = t.colors.hl;
+  if (t.plan) { ROOMS = t.plan.rooms; OUTER = t.plan.outer; MINI_ALWAYS = t.plan.always; ORIGIN = t.plan.origin; }
   if (t.fonts?.body) { BODY = t.fonts.body.family; BODY_FILE = t.fonts.body.file; }
   return (
   <TLCtx.Provider value={t}>
   <AbsoluteFill style={{ background: "#000" }}>
     <Fonts />
     <Shake>
-      <Base />
-      <Inserts />
-      <Masks />
+      {/* dof 虚化 / tzoom 定点推近作用在实拍层上（打码层跟着一起动），字不受影响 */}
+      <CamFx ov={t.ov}>
+        <Base />
+        <Inserts />
+        <Masks />
+      </CamFx>
       <Overlays />
       <Subs />
     </Shake>

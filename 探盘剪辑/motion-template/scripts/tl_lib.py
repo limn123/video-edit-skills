@@ -114,6 +114,7 @@ class Timeline:
               "subs": self.subs, "sfx": self.sfx, "voice": self.voice, "amb": self.amb}
         if self.fonts:
             tl["fonts"] = self.fonts
+        tl.update(getattr(self, "extra", {}))   # plain_subs / plan / masks 等
         if self.music_tracks:
             tl["music_tracks"] = self.music_tracks
         path = path or os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "src", "data", "main.json")

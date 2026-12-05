@@ -41,14 +41,14 @@ description: 把自录的竖版口播视频一条龙剪成可直接发抖音/视
    - 背景、左上标题、右上圆环、字幕的位置每条固定；主视觉区放什么、放多大、要不要进度条、分几章，看文案定。
    - 原片正好在拍讲到的东西时（湖、楼栋、房间），保留实景全屏 + 标注，比画动画更有说服力。
 6. **音效用真实录制的、每条重新搭配、不重复、不密**
-   - 程序合成的音效听着机械、有“AI 感”，不要用。用 `assets/sfx_real/` 里的真实音效（清单 `sfx_map.json`，首次用先跑 `fetch_sfx.py` 下载）。不够就去 mixkit.co 挑，下载前把清单给用户确认。
-   - 一类动作固定一类声音，同类轮换；每条按本条的动作重新排，不照抄上一条的时间表。
+   - **按画面配**：每处先写“这一帧画面发生了什么 + 轻重 + 最长”，再去音效库里找对得上的声音（见第 3 步）。每条按本条的画面重新写，别照抄上一条。程序合成的音效听着机械、有“AI 感”，不要用；库里搜不到合适的就那处不配。
+   - 音效从哪来：用声仓（SoundShelf，本地音效管理软件）管自己的音效库时，`shengcang_search.py` 按画面描述自动挑、切、对齐音量；没有自己的库，就用 `assets/sfx_real/sfx_map.json` 里的 Mixkit 清单（`fetch_sfx.py` 下载），cues 手写。
    - **默认不加背景音乐**，成片只有人声和音效，配乐留给用户自己加；用户明确要时才加 `--music`。
+   - **只用自然的声音**：换画面轻风声、轻闷响、2–3 个关键数字的清脆咔嗒、照片快门、低沉冲击 ≤3、收尾；**不用**硬币、秒针、打字机、riser 蓄势、价签晃、小泡泡 pop、打勾 click、叮、收银机、卡通音（听着奇怪、出戏）。开头第一帧用轻的“唰”，不用低沉冲击。
    - **每分钟 15–25 个**（拆过的爆款口播每分钟只有 13–20 个），**任意 10 秒 ≤6 下**，同一个声音 ≤3 次、不连续出现。
-   - **按意思配，卡在画面落定那一帧**：讲期限配秒针铺底，翻政策文件配纸张声，高亮框移动配轻咔嗒，揭晓数字前用 riser 截一小段蓄势；不用叮、收银机、卡通音效。对照表见 `references/音效规范.md`。
-   - 有自己的音效库时：`sfx_index.py` 测一遍、`sfx_catalog.py` 出“常用 / 按需 / 少用 / 不用”目录（写清每类配什么内容），看中的单下用 `sfx_add.py` 切好、按参照对齐音量加进 `sfx_map.json`。
+   - **按意思配，卡在画面落定那一帧**：翻政策文件配纸张声，高亮框移动配轻咔嗒，插照片配快门；描述里写清动作，搜索会按动作去对应的类别找。对照表见 `references/音效规范.md`。
    - 连续同类动作只在首、尾、最大处出声；“嗖”只用在全屏↔圆环切换和换章节。
-   - 音效比人声峰值低：中位数 10–13 dB，最少 6 dB。见 `references/音效规范.md`。
+   - 音量按“说话音量”（人声 100ms 响度的 90 分位）对齐：`mix_aligned.py` 让冲击类比人声低 2.5 dB、风声低 4 dB、咔嗒低 5.5 dB，整体 -13 LUFS；混完 `sfx_audit.py --fix` 把被人声盖住的补上。
 7. **抖音安全区按宽松版排**（1080×1920 设计坐标）
    - 主信息放在 **x 33–975、y 112–1600**。卡片边压进按钮列一点点没关系。
    - 不能盖住：右侧按钮图标（圆心 x≈1010、半径≈48，y 875/1060/1215/1370/1540/1720，评论按钮约 y 1215）、底部作者名和文案（y≥1607）、顶栏（y<112）。
@@ -99,12 +99,40 @@ description: 把自录的竖版口播视频一条龙剪成可直接发抖音/视
      - 声音只给每组的关键块，卡落定帧，守每分钟 15–25 个。
    - B-roll 纸面里的讲解动画不受影响。“封面”只指发布封面，片子开头那块叫“开场标题”。
 
+### 第三轮（学 OpenMontage 开源动效包）
+只借思路和参数（原仓库 AGPL-3.0，代码全部自己重写），积木在 `motion-template/src/camera.tsx`，写法样例 `src/scenes/例_巡游画布.tsx`（Root 里的 `Ex-Tour` 合成，不需要 rough.mp4 就能预览）。参数和用法见 `references/动画与版式.md` 第 11 节。**第一次用先渲 still 或几秒给用户看。**
+20. **巡游画布**（`TourCanvas`）：讲 2–4 个并列要点 / 步骤 / 一条路线时，不再一张张换卡片：几站斜着摆在一张大米白画布上，镜头沿手画引导线一站站走过去，到站才弹出这一站，非当前站轻微虚化变淡；可以最后加一站“无内容、倍率 0.5”拉远看全图当回顾。背景用 `<Backdrop extra={tourBgShift(t, STOPS)}>` 跟镜头做视差。一条片 ≤1 处，和第 4 条累积标签、清单逐条翻入是同一类用途，三选一。
+21. **定点推近**（`FocusZoom`）：说到画面里某一处（户型图的某个房间、地图上某个位置、照片里某栋楼）时，把这一处推到讲解区中心，推稳后出一行小标注，可推完再拉回；照片 / 实拍截图加 `cover` 防露边，给 `size` 自动把倍率压在 88% 以内。
+
+### 第四轮（OpenMontage 第二批 + 界面演示 / 头像网络 / logo 拼装）
+样例 `src/scenes/例_第二批积木.tsx`（Root 里 `Ex-Batch2`，70 秒，不需要 rough.mp4），参数和用法见 `references/动画与版式.md` 第 12 节。同样只借参数、代码自己写；**每样第一次用在正片先渲 still 或几秒给用户看**。
+22. **荧光笔五式**（`marks.tsx` 的 `Mark`）：扫底 / 手绘圈 / 放射短线 / 波浪下划线 / 波浪划掉 / 交叉划掉，包在一行字的某个词外面。一句只标一个词，同一条片换着用，不每句都标。
+23. **打字带错字**（`typing.tsx` 的 `typeStates` + `TypoLine`）：打错、回删、停下来想，用在疑问句、“其实…”反转句；比普通打字机真实。
+24. **数字越数越大**（`GrowCount`）：数字边数边变大，落定后单位弹进；总价、面积、涨幅。和 `Odo` 数字滚轮、`Counter` 轮着用。
+25. **运动模糊拖影**（`streak.tsx` 的 `Streak`）：快速入场时按速度加方向模糊、到位变清楚，几乎所有“飞进来”“砸进来”的东西都能套；出场不用。
+26. **星系环绕 / 头像网络**（`hub.tsx` 的 `HubRing`）：小区在中间、配套绕一圈（可慢慢转、最后推进中心）；或者“服务过 200+ 家庭”在中间、一圈客户头像虚线连着。配套距离只写核实过的；头像要用户授权、打码，没有就用剪影并标“示意”。
+27. **会动的图标**（`icons_live.tsx`）：钟、剪刀、定位点、路线、日历、房子亮灯，零件动整体不动，替 `kit.tsx` 里对应的静态图标。
+28. **转场库补齐**（`trans.tsx` + `parts2.tsx` 的 `Block`）：遮挡类 `Curtain`（横百叶 / 竖百叶 / 快门 / 网格碎开 / 色块横扫）和 Block 新进出场（钟表擦、菱形开幕、挤压、对角缩走、模糊穿越、冲过镜头、重力掉落、烧纸）。守“每段换不同转场”，平静段用柔的，带劲段用硬的，烧纸一条片最多 1 次。
+29. **鼠标点按钮 / 手机界面 / 斜放网页**（`ui.tsx`）：讲“打开 App 搜一下”“点预约看房”“政策原文在这”时用。截图用用户给的；没有就用示意界面并标“示意”，**不画任何真实 App 的 logo 和名字**。
+30. **logo 拼装**（`logo.tsx` 的 `LogoLockup`）：片头片尾署名（点亮 → 波纹 → 圆环描出 → 标志字落进去 → 名字逐字升起 → 细线拉开）。有真 logo 传图片；连着两条别都用。
+
+### 第五轮（OpenMontage 第三批）
+样例 `src/scenes/例_第三批积木.tsx`（Root 里 `Ex-Batch3`），参数见 `references/动画与版式.md` 第 13 节。每样第一次用先渲几秒给用户看。
+31. **说到词才亮**（`words.tsx` 的 `GlowLine`）：一行字里，每个词在开口那一刻发光 + 放大一点，说完落到余光不归零。逐字时间用 whisper 的，按“字和人声同步”切出来听写核对。普通版和卡拉 OK 版别混用。
+32. **老虎机换词**（`SlotWord`）：同一个位置一格格往上滚着换词，可带不动的前缀（“首付 [三成 → 两成 → 一成五]”）；和第 14 条逐字换词轮着用。
+33. **手画线条**（`mapdraw.tsx` 的 `DrawPath`）：路线、箭头、连线一笔笔画出来，笔收尾慢下来、不回弹，几段接着画。
+34. **地图**（`MapScene`）：用户给的地图截图当底（自动带“地图：xx”署名），或米白示意图（河道、路自己画）；上面落针、画路线（小点 / 小车沿线走）、区块描边填色、推近。**地名和距离只写核实过的**，没核实就标“示意”。不在渲染时联网取地图。
+35. **溶解和光效转场**（`trans.tsx`）：Block 新进出场 `blurCross` 模糊交叉、`focusPull` / `focusIn` 对焦拉、`overexpose` 过曝烧白（配 `Curtain kind="whiteout"`）；遮挡类 `dip` 过一层颜色、`filmburn` 胶片烧。平静段用溶解，情绪转折用光效。
+36. **画面自检**（`scripts/look_check.py`）：成片出来后和 qa_check 一起跑，查静止过久、太久没新画面、画面重复、白闪黑场、响度爆音静音、字压脸、色彩标记，并按 OpenMontage 的 6 个方面给“像幻灯片”打分；给 `--plan 分镜.json` 还能评分镜。
+37. **参考片拆解**（`scripts/ref_breakdown.py` + `references/参考片拆解.md`）：用户发来“想做成这样”的片子时，按镜头切开，每镜按主体 / 动作 / 场景（叠加层单列）/ 取景 / 运镜写，再做能力对照和“借什么、改什么”，先出样片。
+38. **讲故事和品味**（`references/讲故事与品味.md`）：写文案结构和风格卡时看——讲解片弧线、钩子四种、“但是 / 所以”、先讲误区、写情绪的原因不写情绪；风格卡加“设计判断一句话 + 三个旋钮 + 反模板清单”。
+
 ## 环境
 
 - FFmpeg（有 h264_nvenc 就用）
 - Python 3.10+：openai-whisper（推荐 `large-v3-turbo`）、numpy、Pillow、opencv-python、fontTools、jieba
 - Node 22+（Remotion 4）
-- 字体都在 `assets/fonts/`（含 `fun/`），全部 SIL OFL 1.1。**每条按风格选**，见第 0.5 步和 `references/风格与字体.md`。
+- 字体都在 `assets/fonts/`（含 `fun/`）。**每条按风格选**，见第 0.5 步和 `references/风格与字体.md`。字幕外观 S1 / S2 / S4 用的寒蝉锦书宋、香萃等粗宋、京華老宋体积大、不随仓库分发，首次用前 `python $S/fetch_fonts.py --fetch --all` 下载（清单和许可见 `assets/fonts/README.md`）。
 - 运行 Python 时设 `PYTHONIOENCODING=utf-8`。
 - 下文路径记号：`$S` = 本 skill 的 `scripts/` 绝对路径，`$W` = 工作素材目录，`$M` = 动效工程目录。
 - 目录约定：
@@ -124,7 +152,7 @@ description: 把自录的竖版口播视频一条龙剪成可直接发抖音/视
 
 ### 0.5 定风格（字体、主色、节奏）——开工前必做
 按 `references/风格与字体.md`：
-- 看场景、构图、光线、话题调性、说话状态，写一张**风格卡**放在 `分镜.md` 最前面：字体组合、主色、动画节奏、音效密度、人物取景、要不要前置钩子、要不要结尾评论卡。
+- 看场景、构图、光线、话题调性、说话状态，写一张**风格卡**放在 `分镜.md` 最前面：字体组合、主色、动画节奏、音效密度、人物取景、要不要前置钩子、要不要结尾评论卡、底部字幕用哪套外观（S1–S4，见第 4 步，不和上一条同一套）。再写一句“设计判断”和三个旋钮（画面变化 / 动效强度 / 信息密度），见 `references/讲故事与品味.md`。
 - 用 `font_samples.py` 拿这条的画面、开场标题和一句字幕出字体样张。
 - 风格和这个账号以前认可过的一样就直接沿用；风格变了或拿不准，把样张发给用户选。
 - 定下来再改 `fonts.ts`、子集化、设字幕字体。
@@ -185,32 +213,49 @@ python $S/face_gain.py $W/proxy1080.mp4 $W/face_dense.json src/data/face.json   
   - `parts3.tsx`：Walker 走路小人、Magnifier 放大镜
   - `parts4.tsx`：Cleaver 菜刀、Tag 价签、Fig 小人、Gauge 仪表盘、Gavel 法槌、Gift 礼盒、Pill 胶囊、QMark 问号
   - `kit.tsx`：Title 标题区、Stamp 印章、Reveal、Pop、图标
+  - `camera.tsx`：巡游画布 `TourCanvas`、定点推近 `FocusZoom`（第 20–21 条）；第 22–30 条的 `marks.tsx`、`typing.tsx`、`streak.tsx`、`hub.tsx`、`icons_live.tsx`、`trans.tsx`、`ui.tsx`、`logo.tsx`；第 31–35 条的 `words.tsx`、`mapdraw.tsx`。样例在 `src/scenes/例_*.tsx`，Root 里 `Ex-Tour` / `Ex-Batch2` / `Ex-Batch3` 合成不需要 rough.mp4 就能预览
 
 写场景之前，先写 `$W/分镜.md`（风格卡 + 分镜表），格式和版式规则见 `references/动画与版式.md`。先定 `MODES`（哪几段全屏），再跑 `python $S/cut_cover.py --edl $W/edl.json --motion $M` 列出全屏段的剪口，在分镜表“剪口”一列逐个写上用什么盖住（节奏第 10 条）。场景写完、或者加了新字，都要跑字体子集化：`python $S/subset_fonts.py $M`
 
-### 3. 音效（真实音效，规矩 6）
-- 首次使用：`python $S/fetch_sfx.py <skill>/assets/sfx_real`（按 `sfx_map.json` 从 Mixkit 下载，约 1.6 MB）。
-- 写本条的 `$W/cues.json`：`[[成片秒, "音效名"], …]`，逐条卡在动作发生的那一帧。音效名、用途见 `sfx_map.json`，动作配哪类声音见 `references/音效规范.md`。
-- 要新声音：在 mixkit.co 上挑，清单给用户确认后下载，存成 `mk_<编号>.mp3`，在 `sfx_map.json` 加一条（嗖、重击用 `"align": "peak"`，其它用 `"on"`）。
+### 3. 音效（按画面配，规矩 6）
+- 写 `$W/sfx_cues.json`，**每处写画面，不写音效名**：`[{"t": 成片秒, "画面": "镜头从人物全屏划到米白背景", "轻重": "轻", "最长": 0.9}, …]`。
+  - 画面写这一帧的动作 + 物件 + 质感（“照片从上方落到桌上”“高亮框移到下一行”“讲到坑，画面重重一顿”）；轻重 轻/中/重；最长 = 到下一处动作前能响多久。
+  - 垫环境音加 `"类型": "amb"`，“最长”写要垫的秒数，只垫在对应空镜下。开头第一帧写成“标题轻轻唰一下出现”。
+  - 密度照规矩 6：每分钟 15–25 个、任意 10 秒 ≤6、同一声音 ≤3（脚本自动轮换）。
+
+**用声仓管理音效库时**（先 `python $S/shengcang_index.py` 建一次索引，库里加了新音效再跑一次是增量的；索引默认存 `~/音效包/声仓索引.json`，环境变量 `SHENGCANG_INDEX` 可改，声仓装在别处时设 `SHENGCANG_APPDATA` / `SHENGCANG_SMART`）：
 ```bash
 python $S/normalize_voice.py $W/rough.mp4 $W/voice.wav
-python $S/mix_real.py --voice $W/voice.wav --cues $W/cues.json --out $W/mix.wav      # 默认无配乐；会报太密、重复、挨太近
+python $S/shengcang_search.py $W/sfx_cues.json --out $W/sfx_picks.json --export $W/sfx     # 每处前 3 名 + 理由；切好的音效和 cues.json 写进 $W
+python $S/mix_aligned.py --voice $W/voice.wav --cues $W/cues.json --sfx-dir $W/sfx --out $W/mix.wav   # 按说话音量对齐，-13 LUFS，无配乐
+cd $W && python $S/sfx_audit.py cues.json sfx --fix && python $S/mix_aligned.py --voice voice.wav --cues cues.json --sfx-dir sfx --out mix.wav && python $S/sfx_audit.py cues.json sfx
 ```
-- 模板里的 `scripts/cues.py`、`sfx_v*.py` 是早期程序合成音效的做法，只留档。
+- 逐条看 `sfx_picks.json` 的前 3 名和理由（YAMNet 听出来像什么、第一下多长）；和画面对不上的，在 sfx_cues 那一条加 `"选": 2` 换第 2 名，或者 `"不要": true` 这处不配，再跑一遍。没有够格的会留空，宁缺毋滥。
+- 想让用户先听：加 `--favorite "口播-<日期>"` 把选中的写进声仓收藏夹（声仓要先关掉，脚本会检查）。
+
+**没有自己的音效库时**：首次先 `python $S/fetch_sfx.py <skill>/assets/sfx_real`（按 `sfx_map.json` 下载 Mixkit 音效，约 1.6 MB）。照 sfx_cues 的画面在 sfx_map 里挑名字（每条有用途说明），手写 `$W/cues.json`：`[[成片秒, "音效名", 额外增益dB], …]`，然后同样跑 `mix_aligned.py` 和 `sfx_audit.py`，把 `--sfx-dir` / 第二个参数换成 `<skill>/assets/sfx_real`。要新声音就在 mixkit.co 上挑，清单给用户确认后下载，在 `sfx_map.json` 加一条。
+
+- 剪辑说明里写一张“时间 → 画面 → 选中的音效”表。
 
 ### 4. 字幕
-需要三个文件：
+需要这几个文件：
 - `$W/subtitle_text.txt`：实际说出的话，改正识别错字。断不好的地方用逗号、句号引导断句。
 - `$W/terms.txt`：不能拆开的词。
-- `$W/keywords.txt`：要标红的数字和结论，10–30 个。
+- `$W/keywords.txt`：重点词（数字和结论优先）；`$W/strong.txt`：整句大一档的结论句 / 问句，一行一句。
 ```bash
 python $S/make_subtitles.py --words $W/transcript_rough.json --text $W/subtitle_text.txt --terms $W/terms.txt --out-dir $W --layout vertical \
-  --max-width 1440 --font <字幕字体路径> --fontname "<字体名>"
+  --max-width 1440 --font <这套外观的字体> --fontname "<字体名>"
 python $S/restyle_subs.py $W/字幕.ass $W/字幕.ass --project $M/src/project.ts     # 圆环段和全屏段的字幕位置不同，全屏段默认 y=3170（胸前）
-python $S/highlight_subs.py $W/字幕.ass $W/字幕.ass --keywords $W/keywords.txt    # 关键词标红
-sed -i 's/^Style: Default,\(.*\),144,/Style: Default,\1,156,/' $W/字幕.ass          # 字号放大一档（所以上面 max-width 用 1440）
+python $S/subtitle_skin.py $W/字幕.ass $W/字幕.ass --skin <S1–S4，风格卡定> --project $M/src/project.ts \
+  --keywords $W/keywords.txt --strong $W/strong.txt --key-color "<风格卡警示色>" --ink "<风格卡正文色>" \
+  --fonts-out $W/sub_fonts --name <片名>          # 最后打印 final_compose 该填的 --fonts-dir / --expect-font
 ```
-- 动画用了 `toOld` 时，`restyle_subs.py` 要读一份按新时间写的 MODES。
+**字幕外观每条换一套**（白描边 + 关键词标红条条一样，看多了太模板化）：
+- 四套：**S1** 锦书宋·硬投影（重点换主色放大一档，语气硬 / 讲坑）、**S2** 等粗宋·素字（重点马克笔底色，算账 / 信息多）、**S3** 得意黑·暗晕（数字换 Inter 粗体，聊天口吻 / 数字多）、**S4** 京華老宋·无描边（重点下划线，安静 / 讲故事）。风格卡写用哪套，**不和上一条同一套**（脚本读写 `assets/字幕外观记录.json`，重复会报错）。字体可用 `--font` 换成风格卡选的，颜色用 `--key-color / --key-color-face / --ink` 按文案配。
+- 三档轻重：普通句素着出；重点句（含 keywords 里的词）一句只标一处，数字优先、相邻重点至少隔 2 句、同一个非数字词不连着标；结论 / 问句整句大一档（“吗 / 呢 / 多少 / X不X”结尾的问句自动认）。重点句超过 1/4 脚本会警告，删 keywords。
+- 入场按句型：普通句 4 帧淡入（和上一句贴着说时直接出，免得闪）、重点句轻上浮 6 帧、结论问句逐字出；不弹、不砸、不震。
+- `make_subtitles.py` 的 `--font` 用这套外观的字体算断句宽度；`subtitle_skin.py` 超宽会自动收字号（单行最宽 1760）。
+- 动画用了 `toOld` 时，`restyle_subs.py` / `subtitle_skin.py` 要读一份按新时间写的 MODES。
 - 逐行读 `字幕_断句检查.txt`：数字和单位、定语和中心词、动词和宾语都不能拆开；“讲 | 一讲”这种拆词补 terms 或改标点重跑。详见 `references/字幕规范.md`。
 
 ### 5. 渲染与检查
@@ -242,8 +287,9 @@ npx remotion render ../bundle Final ../broll_master.mp4 --scale=2 --gl=angle --m
 
 ### 6. 合成与自检
 ```bash
-python $S/final_compose.py --video broll_master.mp4 --audio $W/mix.wav --ass $W/字幕.ass --fonts-dir <只放字幕字体的目录> --expect-font <字体名一词> --out 剪辑成果/<名称>_成片.mp4
+python $S/final_compose.py --video broll_master.mp4 --audio $W/mix.wav --ass $W/字幕.ass --fonts-dir $W/sub_fonts --expect-font "<subtitle_skin.py 打印的名字>" --out 剪辑成果/<名称>_成片.mp4
 python $S/qa_check.py --video 剪辑成果/<名称>_成片.mp4 --text $W/subtitle_text.txt --work $W
+python $S/look_check.py 剪辑成果/<名称>_成片.mp4 --out $W/look/look_check --mode koubo [--plan $W/分镜.json]   # 静止 / 节奏 / 重复 / 压脸 / 像幻灯片打分
 python $S/color_check.py --final 剪辑成果/<名称>_成片.mp4 --rough $W/rough.mp4 --t 1.0 --dy <开头的 fullDY>
 python $S/fullscreen_sub_check.py --video 剪辑成果/<名称>_成片.mp4 --motion $M --out $W/look/fullscreen_sub_check.jpg
 python $S/safearea_check.py 剪辑成果/<名称>_成片.mp4 $W/safearea --step 2
@@ -251,11 +297,12 @@ python $S/cut_check.py 剪辑成果/<名称>_成片.mp4 --edl $W/edl.json --audi
 ```
 - `color_check` 在推近的帧会因为取景变化报“有偏差”：三通道同幅度的小差（<5）是取景差，不是偏色，再用大面积平均色确认一次。
 - `qa_check` 报的“疑似残留起句”要逐条判断，排比句和原话里的叠词是有意的。
+- `look_check` 的“字压脸”要看它存的图（会有误报）；“太久没新画面”在口播里超过 6 秒就要补一个看点（ALT 换景别、关键词、慢推）；“像幻灯片”平均 ≥3 先改再交。
 - 按 `references/验收清单.md` 逐项打勾。
 
 ## 交付
 `剪辑成果/` 下面放：
-- `<名称>_成片.mp4`：2160×3840、30fps、H.264/AAC、已烧录字幕、-16 LUFS（改版时旧版改名 `_第N版` 留着对比）
+- `<名称>_成片.mp4`：2160×3840、30fps、H.264/AAC、已烧录字幕、约 -13 LUFS（改版时旧版改名 `_第N版` 留着对比）
 - `<名称>_字幕.srt` / `<名称>_字幕.ass`
 - `剪辑说明.md`：格式见 `references/剪辑说明模板.md`，第一节写风格卡
 - `工作素材/`

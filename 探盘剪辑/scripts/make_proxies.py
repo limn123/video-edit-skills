@@ -2,7 +2,7 @@
 """把原素材转成 Remotion 用的代理：竖版 1080×1920（预览）或 2160×3840（出 4K）。
 python make_proxies.py <清单.json> <工程 public 目录> [--4k] [--fps 30]
 
-清单.json：[{"src": "D:/…/在小区里拍的口播.mov", "name": "a_yard", "ss": 0.7, "to": 37.35, "speed": 1.25}, {"src": "…/沙盘.jpg", "name": "sp1"}]
+清单.json：[{"src": "…/在小区里拍的口播.mov", "name": "a_yard", "ss": 0.7, "to": 37.35, "speed": 1.25}, {"src": "…/沙盘.jpg", "name": "sp1"}]
 - name 用英文（Remotion 的 staticFile 不认中文名）；ss/to/speed 可省，省了就是整段原速。
 - 提速只动画面（setpts），声音由 audio_mix.py 从原素材另取。
 - 1080 放 public/clips，4K 放 public/clips4k；照片直接转存 jpg。-g 30 让跳着取帧也快。

@@ -24,7 +24,7 @@ const G: Blk[] = [
   { text: [{ s: "只因", k: 0.58 }, { s: "上海买不了", c: SKY }], at: 0, x: 540, y: 230, size: 118, font: "jinshu", ent: "缩小", dur: 0.17, out: { at: 3.85, type: "消散", dur: 0.3 } },
   { text: [{ s: "那你", k: 0.5 }, { s: "别来", c: RED }], at: 0.12, x: 560, y: 400, size: 160, font: "jinshu", ent: "缩小", dur: 0.17, out: { at: 5.1, type: "消散", dur: 0.3 } },
   line("预算{一百来万}", 0.1, 0.98),
-  line("在近郊上班的", 0.98, 2.4),
+  line("在宝山嘉定上班的", 0.98, 2.4),
   // 重点：小字跟着说话打出来，说到“上海”时关键词缩小到位
   { text: "你来本地的理由要是只有", at: 2.4, x: 540, y: R1, size: SM, font: "hei", weight: 800, ent: "打字光标", step: 0.12, out: { at: 5.4 } },
   { text: "上海买不了", at: 4.14, x: 540, y: R2, size: KEY, font: "jinshu", color: SKY, ent: "缩小", out: { at: 5.4 } },

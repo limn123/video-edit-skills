@@ -1,5 +1,5 @@
 // 开头钩子（新时间 0–5.4s，人物全屏原片色彩）：把“楼王位置二号楼 / 整个屋子的温度会比其他的少个两度”前置。
-// 第 0 帧就有完整的开场标题：kicker“本地 · 示例花园”+ 纸条“楼王 2 号楼 / 屋里冷两度！”；说到“温度”时头顶右侧开始飘雪，
+// 第 0 帧就有完整的开场标题：kicker“本地 · 恒大示例花园”+ 纸条“楼王 2 号楼 / 屋里冷两度！”；说到“温度”时头顶右侧开始飘雪，
 // “两度”时“-2℃”砸下来（放在头顶天空里，不压脸）；5.05–5.6s 闪白转场进入原来的开场（盖住中间 0.4 秒换气的画面）。
 // 结尾卡片（旧时间 95.85s 起）：从人物圆环处圆形展开一张米白纸，“你家是平面窗 / 还是凸窗？”+ 箭头指向评论按钮。
 import React from "react";
@@ -71,7 +71,7 @@ export const Teaser: React.FC<{ tn: number }> = ({ tn }) => {
           <div style={{ position: "absolute", left: X, top: Y, width: W - X * 2 }}>
             <div style={{ display: "flex", marginBottom: 14 }}>
               <div style={{ fontFamily: SANS, fontSize: 36, color: "#fff", background: C.deep, padding: "6px 20px 8px", borderRadius: 8, letterSpacing: 2, transform: "rotate(-1.5deg)", boxShadow: "0 6px 16px rgba(40,30,15,0.25)" }}>
-                本地 · 示例花园
+                本地 · 恒大示例花园
               </div>
             </div>
             {strip(<>楼王{hl("2 号楼", C.red)}</>, -1.2, bump(0.12))}

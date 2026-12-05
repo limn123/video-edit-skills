@@ -84,7 +84,11 @@ def main():
         sel = sorted(set(re.findall(r"fontselect: \((.*?)\) -> (.*)", r.stderr)))
         for s in sel:
             print("fontselect:", s[0], "->", s[1])
-        if not sel or not all(a.expect_font in s[1] or a.expect_font.lower() in s[1].lower() for s in sel):
+        # --expect-font 可以写多个（逗号分开），字幕外观用两种字体时（subtitle_skin.py 会打印该填什么）
+        norm = lambda s: re.sub(r"[\s_-]", "", s.lower())  # libass 报的是 PostScript 名（ChillJinshuSongHeavy）
+        names = [norm(n) for n in a.expect_font.split(",") if n.strip()]
+        hit = lambda got: any(n in norm(got) for n in names)
+        if not sel or not all(hit(s[1]) for s in sel):
             raise SystemExit(f"字幕字体没有选中 {a.expect_font}，请检查 fonts 目录（不允许静默回退）")
     finally:
         shutil.rmtree(tmp, ignore_errors=True)

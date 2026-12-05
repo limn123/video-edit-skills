@@ -6,10 +6,13 @@ import { E, clamp, invLerp, lerp, ramp } from "./engine/ease";
 import { C, H, W } from "./engine/theme";
 import { NUM, SANS, SERIF } from "./engine/fonts";
 import { rnd } from "./kit";
+import { enterFx, exitFx } from "./trans";
 
 /* ================= 段落转场容器 ================= */
-export type Enter = "fade" | "zoom" | "slideL" | "slideR" | "up" | "iris" | "wipe" | "drop";
-export type Exit = "fade" | "zoomOut" | "slideL" | "slideR" | "iris" | "fall" | "up" | "shrink" | "wipe" | "drop";
+// 11.29 第二批加了：cut（配合 trans.tsx 的 Curtain 遮挡转场）、clock / diamond / squeeze / blurIn / zoomIn2 进场，
+// diagonal / squeeze / blurOut / zoomThru / gravity / burn 出场（实现在 trans.tsx，参数见那里的文件头）
+export type Enter = "fade" | "zoom" | "slideL" | "slideR" | "up" | "iris" | "wipe" | "drop" | "cut" | "clock" | "diamond" | "squeeze" | "blurIn" | "zoomIn2" | "blurCross" | "focusIn" | "pushIn";
+export type Exit = "fade" | "zoomOut" | "slideL" | "slideR" | "iris" | "fall" | "up" | "shrink" | "wipe" | "drop" | "cut" | "diagonal" | "squeeze" | "blurOut" | "zoomThru" | "gravity" | "burn" | "blurCross" | "focusPull" | "overexpose" | "pushOut";
 type Cam = [t: number, s: number, cx: number, cy: number];
 
 const camAt = (t: number, keys: Cam[]) => {
@@ -84,6 +87,28 @@ export const Block: React.FC<{
       ty -= (1 - E.outBack(ki, 1.15)) * 1000;
       break;
   }
+  let sx = 1;
+  let oxx = ox;
+  let filt: string | undefined;
+  let over: React.ReactNode = null;
+  const apply = (f: ReturnType<typeof enterFx>) => {
+    if (!f) return;
+    if (f.tx) tx += f.tx;
+    if (f.ty) ty += f.ty;
+    if (f.sc != null) sc *= f.sc;
+    if (f.sx != null) sx *= f.sx;
+    if (f.ox != null) oxx = f.ox;
+    if (f.rot) rot += f.rot;
+    if (f.op != null) op *= f.op;
+    if (f.clip) clip = f.clip;
+    if (f.filter) filt = f.filter;
+    if (f.over) over = f.over;
+  };
+  if (ki < 1) apply(enterFx(enter, ki));
+  if (ko > 0) {
+    if (exit === "cut") op = 0;
+    else apply(exitFx(exit, ko));
+  }
   const kx = E.inCubic(ko);
   if (ko > 0) {
     switch (exit) {
@@ -136,12 +161,14 @@ export const Block: React.FC<{
       style={{
         opacity: op,
         clipPath: clip,
+        filter: filt,
         // 变换原点放在左上角：ox/oy 与镜头中心 cx/cy 都是画布坐标（默认原点在画面中心会让推镜绕错点）
         transformOrigin: "0 0",
-        transform: `translate(${tx}px, ${ty}px) translate(${ox}px, ${oy}px) scale(${sc}) rotate(${rot}deg) translate(${-ox}px, ${-oy}px)${camT}`,
+        transform: `translate(${tx}px, ${ty}px) translate(${oxx}px, ${oy}px) scale(${sc * sx}, ${sc}) rotate(${rot}deg) translate(${-oxx}px, ${-oy}px)${camT}`,
       }}
     >
       {children}
+      {over}
     </AbsoluteFill>
   );
 };
